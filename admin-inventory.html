@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inventory Management — VerityMed Admin</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <aside class="app-sidebar" id="appSidebar"></aside>
+  <div class="app-main">
+    <div class="app-topbar" id="appTopbar"></div>
+
+    <div class="app-content">
+      <div class="page-head">
+        <div><div class="breadcrumb">Admin Console</div><h1>Inventory Management</h1></div>
+        <button type="button" class="btn btn-outline" id="exportInvBtn"><span id="icDownload"></span>Export CSV</button>
+      </div>
+
+      <div class="grid grid-4" style="margin-bottom:24px" id="invStats"></div>
+
+      <div class="card">
+        <div style="padding:18px 20px;border-bottom:1px solid var(--slate-150)" class="flex-between">
+          <div class="input-icon-wrap" style="width:280px"><span id="icSearch"></span><input class="form-control" id="invSearch" placeholder="Search SKU or product…"></div>
+          <div class="chip-row" id="stockFilter">
+            <button type="button" class="filter-pill active" data-s="all">All</button>
+            <button type="button" class="filter-pill" data-s="low">Low stock</button>
+            <button type="button" class="filter-pill" data-s="out">Out of stock</button>
+          </div>
+        </div>
+        <div class="table-wrap" style="border:none;border-radius:0">
+          <table class="table">
+            <thead><tr><th>Product</th><th>Warehouse</th><th>On hand</th><th>Reorder point</th><th>Status</th><th>Adjust</th></tr></thead>
+            <tbody id="invBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/main.js"></script>
+<script>
+  mountAppShell('admin-inventory', 'admin');
+  qs('icDownload').outerHTML = icon('download');
+  qs('icSearch').outerHTML = icon('search');
+
+  const warehouses = ['Denver DC', 'Atlanta DC', 'Reno DC'];
+  PRODUCTS.forEach((p,i) => { if(!p.warehouse) p.warehouse = warehouses[i%warehouses.length]; if(!p.reorderPoint) p.reorderPoint = 100; });
+
+  function paintStats(){
+    const low = PRODUCTS.filter(p=>p.stock>0 && p.stock<p.reorderPoint).length;
+    const out = PRODUCTS.filter(p=>p.stock===0).length;
+    const value = PRODUCTS.reduce((s,p)=>s+p.stock*p.price,0);
+    const stats = [
+      { label:'Total SKUs', value:PRODUCTS.length, icon:'box', tint:'navy' },
+      { label:'Low Stock', value:low, icon:'alert-triangle', tint:'amber' },
+      { label:'Out of Stock', value:out, icon:'x-circle', tint:'red' },
+      { label:'Inventory Value', value:fmtMoney(value), icon:'dollar-sign', tint:'green', isText:true },
+    ];
+    qs('invStats').innerHTML = stats.map(s => `
+      <div class="stat-card"><div class="stat-icon icon-tint-${s.tint}">${icon(s.icon)}</div><div class="stat-value">${s.isText?s.value:`<span data-count-to="${s.value}">0</span>`}</div><div class="stat-label">${s.label}</div></div>`).join('');
+    initCounters();
+  }
+
+  let state = { q:'', filter:'all' };
+  function paint(){
+    paintStats();
+    const list = PRODUCTS.filter(p => {
+      if(state.filter==='low' && !(p.stock>0 && p.stock<p.reorderPoint)) return false;
+      if(state.filter==='out' && p.stock!==0) return false;
+      if(state.q && !(p.name.toLowerCase().includes(state.q.toLowerCase())||p.sku.toLowerCase().includes(state.q.toLowerCase()))) return false;
+      return true;
+    });
+    qs('invBody').innerHTML = list.length ? list.map(p => { const cat=getCategory(p.category);
+      const status = p.stock===0 ? `<span class="badge badge-danger">Out of stock</span>` : p.stock<p.reorderPoint ? `<span class="badge badge-warning">Reorder soon</span>` : `<span class="badge badge-success">Healthy</span>`;
+      return `
+      <tr>
+        <td><div class="flex" style="align-items:center;gap:12px"><div class="cart-thumb" style="${tintStyle(cat.color)};width:38px;height:38px">${icon(p.icon)}</div><div><div class="cell-main">${p.name}</div><div class="mono" style="font-size:.72rem;color:var(--slate-500)">${p.sku}</div></div></div></td>
+        <td>${p.warehouse}</td>
+        <td class="cell-main">${p.stock.toLocaleString()} units</td>
+        <td>${p.reorderPoint}</td>
+        <td>${status}</td>
+        <td>
+          <div class="qty-stepper" data-inv="${p.id}">
+            <button type="button" data-inv-action="dec">−</button><span class="qty-val">${p.stock}</span><button type="button" data-inv-action="inc">+</button>
+          </div>
+        </td>
+      </tr>`; }).join('') : `<tr><td colspan="6"><div class="empty-state"><div class="es-icon">${icon('box')}</div><h3>No matching items</h3><p>Try a different search or filter.</p></div></td></tr>`;
+  }
+
+  qs('invBody').addEventListener('click', e => {
+    const btn = e.target.closest('[data-inv-action]'); if(!btn) return;
+    const wrap = btn.closest('[data-inv]'); const p = getProduct(wrap.dataset.inv);
+    p.stock = btn.dataset.invAction==='inc' ? p.stock+10 : Math.max(0,p.stock-10);
+    wrap.querySelector('.qty-val').textContent = p.stock;
+    paintStats();
+  });
+
+  qs('invSearch').addEventListener('input', e => { state.q=e.target.value; paint(); });
+  qs('stockFilter').addEventListener('click', e => { const b=e.target.closest('[data-s]'); if(!b) return; document.querySelectorAll('#stockFilter .filter-pill').forEach(x=>x.classList.remove('active')); b.classList.add('active'); state.filter=b.dataset.s; paint(); });
+  qs('exportInvBtn').addEventListener('click', () => showToast({type:'success', title:'Export started', message:'inventory-export.csv is downloading (demo only).'}));
+
+  paint();
+</script>
+</body>
+</html>

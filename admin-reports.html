@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reports — VerityMed Admin</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <aside class="app-sidebar" id="appSidebar"></aside>
+  <div class="app-main">
+    <div class="app-topbar" id="appTopbar"></div>
+
+    <div class="app-content">
+      <div class="page-head"><div><div class="breadcrumb">Admin Console</div><h1>Reports</h1></div></div>
+
+      <div class="grid" style="grid-template-columns:340px 1fr;gap:20px;align-items:start">
+        <div class="card card-pad">
+          <h3 style="font-size:1rem;margin-bottom:16px">Generate a report</h3>
+          <div class="form-group">
+            <label class="form-label">Report type</label>
+            <select class="form-control" id="repType">
+              <option>Sales Summary</option>
+              <option>Inventory Snapshot</option>
+              <option>Verification Activity</option>
+              <option>Customer Growth</option>
+              <option>Revenue by Category</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Date range</label>
+            <select class="form-control" id="repRange">
+              <option>Last 7 days</option>
+              <option selected>Last 30 days</option>
+              <option>Last quarter</option>
+              <option>Year to date</option>
+              <option>Custom range</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Format</label>
+            <div class="flex gap-md">
+              <label class="check-row"><input type="radio" name="fmt" checked><span>PDF</span></label>
+              <label class="check-row"><input type="radio" name="fmt"><span>CSV</span></label>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary btn-block" id="generateBtn"><span id="icZap"></span>Generate report</button>
+        </div>
+
+        <div class="card">
+          <div style="padding:18px 20px;border-bottom:1px solid var(--slate-150)"><h3 style="font-size:1rem">Report history</h3></div>
+          <div class="table-wrap" style="border:none;border-radius:0">
+            <table class="table">
+              <thead><tr><th>Report</th><th>Date range</th><th>Generated</th><th>Format</th><th></th></tr></thead>
+              <tbody id="repBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/main.js"></script>
+<script>
+  mountAppShell('admin-reports', 'admin');
+  qs('icZap').outerHTML = icon('zap');
+
+  let reports = [
+    { name:'Sales Summary', range:'Jul 1 – Jul 31, 2026', generated:'Aug 1, 2026', format:'PDF' },
+    { name:'Verification Activity', range:'Jul 1 – Jul 31, 2026', generated:'Aug 1, 2026', format:'CSV' },
+    { name:'Inventory Snapshot', range:'As of Jul 28, 2026', generated:'Jul 28, 2026', format:'PDF' },
+    { name:'Customer Growth', range:'Q2 2026', generated:'Jul 5, 2026', format:'PDF' },
+    { name:'Revenue by Category', range:'Jun 1 – Jun 30, 2026', generated:'Jul 2, 2026', format:'CSV' },
+  ];
+
+  function paint(){
+    qs('repBody').innerHTML = reports.map(r => `
+      <tr>
+        <td class="cell-main">${r.name}</td>
+        <td>${r.range}</td>
+        <td>${r.generated}</td>
+        <td><span class="badge badge-neutral">${r.format}</span></td>
+        <td><button type="button" class="icon-btn" data-tip="Download" onclick="showToast({type:'success',title:'Downloading',message:'${r.name.replace(/ /g,'-').toLowerCase()}.${r.format.toLowerCase()} (demo only)'})">${icon('download')}</button></td>
+      </tr>`).join('');
+  }
+
+  qs('generateBtn').addEventListener('click', () => {
+    const btn = qs('generateBtn');
+    btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> Generating…`;
+    setTimeout(() => {
+      reports.unshift({ name: qs('repType').value, range: qs('repRange').value, generated: 'Aug 7, 2026', format: document.querySelector('input[name="fmt"]:checked').nextElementSibling.textContent });
+      paint();
+      btn.disabled = false; btn.innerHTML = `${icon('zap')} Generate report`;
+      showToast({ type:'success', title:'Report ready', message:`${qs('repType').value} has been generated.` });
+    }, 900);
+  });
+
+  paint();
+</script>
+</body>
+</html>

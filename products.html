@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shop Products — VerityMed</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <aside class="app-sidebar" id="appSidebar"></aside>
+  <div class="app-main">
+    <div class="app-topbar" id="appTopbar"></div>
+
+    <div class="app-content">
+      <div class="page-head">
+        <div>
+          <div class="breadcrumb">Provider Portal / Shop</div>
+          <h1>Browse Products</h1>
+        </div>
+        <div class="chip-row">
+          <a href="wishlist.html" class="btn btn-outline"><span id="icHeart"></span>Wishlist</a>
+          <a href="cart.html" class="btn btn-primary"><span id="icCart"></span>Cart (<span class="cart-badge-count">0</span>)</a>
+        </div>
+      </div>
+
+      <div class="grid" style="grid-template-columns:250px 1fr;gap:24px;align-items:start">
+
+        <!-- FILTER SIDEBAR -->
+        <aside class="card card-pad hide-mobile" style="position:sticky;top:88px">
+          <div class="input-icon-wrap" style="margin-bottom:20px">
+            <span id="icSearch"></span>
+            <input type="text" class="form-control" id="searchInput" placeholder="Search products…">
+          </div>
+
+          <h4 style="font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--slate-500);margin-bottom:12px">Category</h4>
+          <div class="flex-col gap-xs" id="catFilterList" style="margin-bottom:22px"></div>
+
+          <h4 style="font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--slate-500);margin-bottom:12px">Price range</h4>
+          <div class="flex-col gap-xs" id="priceFilterList" style="margin-bottom:22px"></div>
+
+          <h4 style="font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--slate-500);margin-bottom:12px">Availability</h4>
+          <label class="check-row" style="margin-bottom:10px"><input type="checkbox" id="inStockOnly"><span>In stock only</span></label>
+          <label class="check-row" style="margin-bottom:22px"><input type="checkbox" id="rxOnly"><span>Prescription items</span></label>
+
+          <button type="button" class="btn btn-outline btn-block btn-sm" id="clearFiltersBtn">Clear filters</button>
+        </aside>
+
+        <!-- RESULTS -->
+        <div>
+          <div class="flex-between" style="margin-bottom:18px;flex-wrap:wrap;gap:12px">
+            <span id="resultsCount" style="font-size:.85rem;color:var(--slate-500)"></span>
+            <div class="flex" style="gap:10px;align-items:center">
+              <button type="button" class="btn btn-outline btn-sm show-mobile" id="mobileFilterBtn"><span id="icSliders"></span>Filters</button>
+              <select class="form-control" id="sortSelect" style="width:180px">
+                <option value="featured">Sort: Featured</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+                <option value="rating">Top Rated</option>
+                <option value="name">Name A–Z</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid products-grid" id="productGrid"></div>
+          <div class="empty-state" id="emptyState" style="display:none">
+            <div class="es-icon"><span id="icEmpty"></span></div>
+            <h3>No products match your filters</h3>
+            <p>Try adjusting or clearing your filters to see more of the catalog.</p>
+            <button type="button" class="btn btn-primary" id="emptyClearBtn">Clear all filters</button>
+          </div>
+          <div class="pagination" id="pagination"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/main.js"></script>
+<script>
+  mountAppShell('products', 'user');
+  qs('icHeart').outerHTML = icon('heart');
+  qs('icCart').outerHTML = icon('cart');
+  qs('icSearch').outerHTML = icon('search');
+  qs('icSliders').outerHTML = icon('sliders');
+  qs('icEmpty').outerHTML = icon('search');
+
+  const priceBands = [
+    { id:'all', label:'Any price' },
+    { id:'0-25', label:'Under $25' },
+    { id:'25-75', label:'$25 – $75' },
+    { id:'75-200', label:'$75 – $200' },
+    { id:'200+', label:'$200 and up' },
+  ];
+  qs('catFilterList').innerHTML = ['all', ...CATEGORIES.map(c=>c.id)].map(id => {
+    const label = id==='all' ? 'All Categories' : getCategory(id).name;
+    return `<button type="button" class="filter-pill" data-cat="${id}" style="width:100%;justify-content:space-between;text-align:left">${label}</button>`;
+  }).join('');
+  qs('priceFilterList').innerHTML = priceBands.map(b => `<button type="button" class="filter-pill" data-price="${b.id}" style="width:100%;justify-content:flex-start">${b.label}</button>`).join('');
+
+  let state = { cat:getParam('cat')||'all', price:'all', q:getParam('q')||'', inStock:false, rxOnly:false, sort:'featured', page:1 };
+  const perPage = 12;
+
+  function syncFilterButtons(){
+    document.querySelectorAll('#catFilterList .filter-pill').forEach(b => b.classList.toggle('active', b.dataset.cat===state.cat));
+    document.querySelectorAll('#priceFilterList .filter-pill').forEach(b => b.classList.toggle('active', b.dataset.price===state.price));
+    qs('searchInput').value = state.q;
+    qs('inStockOnly').checked = state.inStock;
+    qs('rxOnly').checked = state.rxOnly;
+  }
+
+  function getFiltered(){
+    let list = PRODUCTS.filter(p => {
+      if(state.cat!=='all' && p.category!==state.cat) return false;
+      if(state.q && !(p.name.toLowerCase().includes(state.q.toLowerCase()) || p.sku.toLowerCase().includes(state.q.toLowerCase()))) return false;
+      if(state.inStock && p.stock===0) return false;
+      if(state.rxOnly && !p.rx) return false;
+      if(state.price!=='all'){
+        if(state.price==='0-25' && !(p.price<25)) return false;
+        if(state.price==='25-75' && !(p.price>=25 && p.price<75)) return false;
+        if(state.price==='75-200' && !(p.price>=75 && p.price<200)) return false;
+        if(state.price==='200+' && !(p.price>=200)) return false;
+      }
+      return true;
+    });
+    if(state.sort==='price-asc') list.sort((a,b)=>a.price-b.price);
+    else if(state.sort==='price-desc') list.sort((a,b)=>b.price-a.price);
+    else if(state.sort==='rating') list.sort((a,b)=>b.rating-a.rating);
+    else if(state.sort==='name') list.sort((a,b)=>a.name.localeCompare(b.name));
+    return list;
+  }
+
+  function paint(){
+    syncFilterButtons();
+    const filtered = getFiltered();
+    const totalPages = Math.max(1, Math.ceil(filtered.length/perPage));
+    state.page = Math.min(state.page, totalPages);
+    const pageItems = filtered.slice((state.page-1)*perPage, state.page*perPage);
+
+    qs('resultsCount').textContent = `Showing ${filtered.length ? (state.page-1)*perPage+1 : 0}–${Math.min(state.page*perPage, filtered.length)} of ${filtered.length} products`;
+    qs('emptyState').style.display = filtered.length ? 'none' : 'block';
+    qs('productGrid').style.display = filtered.length ? 'grid' : 'none';
+    renderProductGrid('productGrid', pageItems);
+
+    let pagHtml = '';
+    if(totalPages>1){
+      pagHtml += `<button type="button" class="page-btn" data-page="${state.page-1}" ${state.page===1?'disabled':''}>${icon('chevron-left')}</button>`;
+      for(let i=1;i<=totalPages;i++) pagHtml += `<button type="button" class="page-btn ${i===state.page?'active':''}" data-page="${i}">${i}</button>`;
+      pagHtml += `<button type="button" class="page-btn" data-page="${state.page+1}" ${state.page===totalPages?'disabled':''}>${icon('chevron-right')}</button>`;
+    }
+    qs('pagination').innerHTML = pagHtml;
+  }
+
+  function loadWithSkeleton(){
+    qs('productGrid').innerHTML = skeletonCards(8);
+    qs('pagination').innerHTML = '';
+    qs('resultsCount').textContent = 'Loading products…';
+    setTimeout(paint, 480);
+  }
+
+  qs('catFilterList').addEventListener('click', e => { const b=e.target.closest('[data-cat]'); if(!b) return; state.cat=b.dataset.cat; state.page=1; paint(); });
+  qs('priceFilterList').addEventListener('click', e => { const b=e.target.closest('[data-price]'); if(!b) return; state.price=b.dataset.price; state.page=1; paint(); });
+  qs('searchInput').addEventListener('input', e => { state.q = e.target.value; state.page=1; paint(); });
+  qs('inStockOnly').addEventListener('change', e => { state.inStock = e.target.checked; paint(); });
+  qs('rxOnly').addEventListener('change', e => { state.rxOnly = e.target.checked; paint(); });
+  qs('sortSelect').addEventListener('change', e => { state.sort = e.target.value; paint(); });
+  qs('pagination').addEventListener('click', e => { const b=e.target.closest('[data-page]'); if(!b||b.disabled) return; state.page=parseInt(b.dataset.page); paint(); window.scrollTo({top:0,behavior:'smooth'}); });
+  function resetFilters(){ state = { cat:'all', price:'all', q:'', inStock:false, rxOnly:false, sort:'featured', page:1 }; qs('sortSelect').value='featured'; paint(); }
+  qs('clearFiltersBtn').addEventListener('click', resetFilters);
+  qs('emptyClearBtn').addEventListener('click', resetFilters);
+  qs('mobileFilterBtn').addEventListener('click', () => showToast({ type:'info', title:'Filters', message:'On larger screens, filters are always visible in the left sidebar.' }));
+
+  loadWithSkeleton();
+</script>
+</body>
+</html>

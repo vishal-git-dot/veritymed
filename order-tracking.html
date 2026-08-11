@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Track Order — VerityMed</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <aside class="app-sidebar" id="appSidebar"></aside>
+  <div class="app-main">
+    <div class="app-topbar" id="appTopbar"></div>
+
+    <div class="app-content" id="mainContent">
+      <div class="page-head">
+        <div><div class="breadcrumb"><a href="orders.html">Order History</a> / <span id="crumbId"></span></div><h1 id="pageTitle">Track Order</h1></div>
+        <a href="orders.html" class="btn btn-outline"><span id="icArrow"></span>Back to orders</a>
+      </div>
+
+      <div id="orderContent"></div>
+      <div class="empty-state" id="notFound" style="display:none">
+        <div class="es-icon"><span id="icSearch"></span></div>
+        <h3>Order not found</h3>
+        <p>We couldn't find that order number. It may have been mistyped.</p>
+        <a href="orders.html" class="btn btn-primary">View all orders</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/main.js"></script>
+<script>
+  mountAppShell('orders', 'user');
+  qs('icArrow').outerHTML = icon('arrow-left');
+  qs('icSearch').outerHTML = icon('search');
+
+  const order = ORDERS.find(o => o.id === (getParam('id') || 'ORD-58144')) || ORDERS[0];
+  const STAGES = ['Confirmed','Processing','Shipped','Out for Delivery','Delivered'];
+  function stageIndex(status){ return status==='Processing' ? 1 : STAGES.indexOf(status); }
+
+  if(!order){ qs('orderContent').style.display='none'; qs('notFound').style.display='block'; }
+  else {
+    qs('crumbId').textContent = order.id;
+    qs('pageTitle').textContent = 'Order ' + order.id;
+    document.title = 'Track ' + order.id + ' — VerityMed';
+
+    const cancelled = order.status === 'Cancelled';
+    const idx = stageIndex(order.status);
+    const placedDate = new Date(order.date + 'T00:00:00');
+    function addDays(d,n){ const r=new Date(d); r.setDate(r.getDate()+n); return r; }
+    const fmt = d => d.toLocaleDateString('en-US',{month:'short',day:'numeric'}) + ' · ' + ['9:1','11:4','2:2','4:5'][Math.floor(Math.random()*4)]+'0 ' + (Math.random()>0.5?'AM':'PM');
+
+    const stageMeta = [
+      { title:'Order confirmed', desc:'Payment authorized and order sent to the distribution center.' },
+      { title:'Processing', desc:'Items are being picked and packed at the Denver distribution center.' },
+      { title:'Shipped', desc:`Handed off to carrier · Tracking ${order.tracking}` },
+      { title:'Out for delivery', desc:'On the delivery vehicle for final-mile drop-off at your clinic.' },
+      { title:'Delivered', desc:'Signed for at your clinic.' },
+    ];
+
+    let html = '';
+    html += `<div class="card card-pad" style="margin-bottom:24px">
+      <div class="flex-between" style="flex-wrap:wrap;gap:14px;margin-bottom:26px">
+        <div class="flex-col gap-xs">
+          <span style="font-size:.78rem;color:var(--slate-500)">Placed ${fmtDate(order.date)} · ${order.clinic}</span>
+          <span class="mono" style="font-size:.8rem;color:var(--slate-500)">Tracking number: ${order.tracking}</span>
+        </div>
+        <span class="badge badge-${cancelled?'danger':order.status==='Delivered'?'success':'info'}" style="font-size:.78rem;padding:8px 16px">${order.status}</span>
+      </div>
+      ${cancelled ? `
+        <div class="alert alert-danger"><span>${icon('x-circle')}</span><div><strong>This order was cancelled</strong><p>No charges were made. Contact support if you believe this was in error.</p></div></div>
+      ` : `
+      <div class="stepper" id="hStepper">
+        ${STAGES.map((s,i)=>`<div class="step ${i===idx?'active':''} ${i<idx?'done':''}" data-step="${i+1}"><div class="step-circle">${i<idx?icon('check'):i+1}</div><div class="step-label">${s}</div></div>`).join('')}
+      </div>`}
+    </div>`;
+
+    html += `<div class="grid" style="grid-template-columns:1.6fr 1fr;gap:24px;align-items:start">
+      <div class="card card-pad">
+        <h3 style="font-size:1rem;margin-bottom:18px">Shipment timeline</h3>
+        <div class="route">
+          ${stageMeta.map((s,i)=> !cancelled ? `
+            <div class="route-step ${i<idx?'done':''} ${i===idx?'current':''}">
+              <div class="route-time">${i<=idx ? fmt(addDays(placedDate,i)) : 'Pending'}</div>
+              <div class="route-title">${s.title}</div>
+              <div class="route-desc">${s.desc}</div>
+            </div>` : (i===0 ? `
+            <div class="route-step done"><div class="route-time">${fmtDate(order.date)}</div><div class="route-title">Order confirmed</div><div class="route-desc">Payment authorized.</div></div>
+            <div class="route-step" style="opacity:.6"><div class="route-time">—</div><div class="route-title" style="color:var(--red-600)">Cancelled</div><div class="route-desc">This order will not be fulfilled.</div></div>` : '')
+          ).join('')}
+        </div>
+      </div>
+
+      <div class="flex-col gap-md">
+        <div class="card card-pad">
+          <h3 style="font-size:1rem;margin-bottom:14px">Items (${order.items.length})</h3>
+          ${order.items.map(it => { const p=getProduct(it.p); return `
+            <div class="flex" style="gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--slate-100)">
+              <div class="cart-thumb" style="${tintStyle(getCategory(p.category).color)};width:44px;height:44px">${icon(p.icon)}</div>
+              <div style="flex:1;min-width:0"><div style="font-size:.82rem;font-weight:600">${p.name}</div><div style="font-size:.74rem;color:var(--slate-500)">Qty ${it.qty}</div></div>
+              <div style="font-size:.82rem;font-weight:700">${fmtMoney(p.price*it.qty)}</div>
+            </div>`; }).join('')}
+          <div class="summary-row total"><span>Total</span><span class="mono">${fmtMoney(order.total)}</span></div>
+        </div>
+        <div class="card card-pad">
+          <h4 style="font-size:.88rem;margin-bottom:10px">Shipping to</h4>
+          <p style="font-size:.86rem">${order.clinic}<br>428 Bayview Ave<br>San Francisco, CA 94121</p>
+        </div>
+        <div class="card card-pad" style="background:var(--slate-100)">
+          <div class="flex" style="gap:10px;align-items:center;margin-bottom:6px"><span style="color:var(--teal-600)">${icon('info')}</span><strong style="font-size:.86rem">Need help with this order?</strong></div>
+          <p style="font-size:.82rem">Contact support at ${BRAND.support} and reference order ${order.id}.</p>
+        </div>
+      </div>
+    </div>`;
+
+    qs('orderContent').innerHTML = html;
+  }
+</script>
+</body>
+</html>

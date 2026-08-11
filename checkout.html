@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkout — VerityMed</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <aside class="app-sidebar" id="appSidebar"></aside>
+  <div class="app-main">
+    <div class="app-topbar" id="appTopbar"></div>
+
+    <div class="app-content">
+      <div class="page-head">
+        <div><div class="breadcrumb">Provider Portal / Shop / Cart</div><h1>Checkout</h1></div>
+        <a href="cart.html" class="btn btn-outline"><span id="icArrow"></span>Back to cart</a>
+      </div>
+
+      <div class="stepper" id="stepper" style="max-width:520px">
+        <div class="step active" data-step="1"><div class="step-circle">1</div><div class="step-label">Shipping</div></div>
+        <div class="step" data-step="2"><div class="step-circle">2</div><div class="step-label">Payment</div></div>
+        <div class="step" data-step="3"><div class="step-circle">3</div><div class="step-label">Review</div></div>
+      </div>
+
+      <div class="grid" style="grid-template-columns:1.7fr 1fr;gap:24px;align-items:start">
+        <div class="card card-pad">
+
+          <!-- STEP 1: SHIPPING -->
+          <div class="step-panel" data-panel="1">
+            <h3>Shipping address</h3>
+            <div class="radio-card" style="margin-top:16px">
+              <input type="radio" name="addr" checked style="margin-top:2px">
+              <div><strong>Harbor Family Clinic (Default)</strong><span style="display:block">428 Bayview Ave, San Francisco, CA 94121</span></div>
+            </div>
+            <div class="radio-card" style="margin-top:10px">
+              <input type="radio" name="addr" style="margin-top:2px">
+              <div><strong>Harbor Family Clinic — Annex</strong><span style="display:block">12 Ocean Terrace, San Francisco, CA 94121</span></div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" style="margin-top:10px" id="addAddrBtn"><span id="icPlus"></span>Add a new address</button>
+
+            <div class="hr-space"></div>
+            <h3>Delivery method</h3>
+            <div class="radio-card" style="margin-top:16px">
+              <input type="radio" name="ship" value="standard" checked style="margin-top:2px">
+              <div class="flex-between w-full"><div><strong>Standard Shipping</strong><span style="display:block">3–5 business days</span></div><strong id="shipStdPrice"></strong></div>
+            </div>
+            <div class="radio-card" style="margin-top:10px">
+              <input type="radio" name="ship" value="express" style="margin-top:2px">
+              <div class="flex-between w-full"><div><strong>Express Shipping</strong><span style="display:block">1–2 business days</span></div><strong>$34.00</strong></div>
+            </div>
+          </div>
+
+          <!-- STEP 2: PAYMENT -->
+          <div class="step-panel" data-panel="2" style="display:none">
+            <h3>Payment method</h3>
+            <div class="radio-card" style="margin-top:16px">
+              <input type="radio" name="pay" value="po" checked style="margin-top:2px">
+              <div><strong>Purchase Order / Net-30 Terms</strong><span style="display:block">Bill Harbor Family Clinic's account · Approved credit line</span></div>
+            </div>
+            <div class="radio-card" style="margin-top:10px">
+              <input type="radio" name="pay" value="card" style="margin-top:2px">
+              <div><strong>Credit or Debit Card</strong><span style="display:block">Visa, Mastercard, Amex</span></div>
+            </div>
+            <div class="radio-card" style="margin-top:10px">
+              <input type="radio" name="pay" value="ach" style="margin-top:2px">
+              <div><strong>ACH Bank Transfer</strong><span style="display:block">Direct debit from your clinic's bank account</span></div>
+            </div>
+
+            <div id="cardFields" style="display:none;margin-top:20px">
+              <div class="form-group"><label class="form-label">Name on card</label><input type="text" class="form-control" placeholder="Elena Marsh" value="Elena Marsh"></div>
+              <div class="form-group"><label class="form-label">Card number</label><div class="input-icon-wrap"><span id="icCard"></span><input type="text" class="form-control" placeholder="4242 4242 4242 4242" value="4242 4242 4242 4242"></div></div>
+              <div class="form-row">
+                <div class="form-group"><label class="form-label">Expiry</label><input type="text" class="form-control" placeholder="MM/YY" value="09/28"></div>
+                <div class="form-group"><label class="form-label">CVV</label><input type="text" class="form-control" placeholder="123" value="123"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 3: REVIEW -->
+          <div class="step-panel" data-panel="3" style="display:none">
+            <h3>Review your order</h3>
+            <div id="reviewItems" style="margin-top:16px"></div>
+            <div class="hr-space"></div>
+            <div class="grid" style="grid-template-columns:1fr 1fr;gap:16px">
+              <div><div style="font-size:.72rem;text-transform:uppercase;color:var(--slate-500);font-weight:700;margin-bottom:4px">Ship to</div><div style="font-size:.88rem" id="reviewAddr">Harbor Family Clinic · 428 Bayview Ave, San Francisco, CA 94121</div></div>
+              <div><div style="font-size:.72rem;text-transform:uppercase;color:var(--slate-500);font-weight:700;margin-bottom:4px">Payment</div><div style="font-size:.88rem" id="reviewPay">Purchase Order / Net-30 Terms</div></div>
+            </div>
+            <label class="check-row" style="margin-top:20px">
+              <input type="checkbox" id="agreeOrder" checked>
+              <span>I confirm this order and authorize VerityMed to process it under the selected payment method.</span>
+            </label>
+          </div>
+
+          <div class="flex-between" style="margin-top:30px">
+            <button type="button" class="btn btn-outline" id="backBtn" style="visibility:hidden">Back</button>
+            <button type="button" class="btn btn-primary" id="nextBtn">Continue to Payment</button>
+          </div>
+        </div>
+
+        <div class="card card-pad" style="position:sticky;top:88px">
+          <h3 style="font-size:1rem;margin-bottom:16px">Order Summary</h3>
+          <div id="checkoutItems" style="max-height:260px;overflow-y:auto"></div>
+          <div class="hr-space"></div>
+          <div class="summary-row"><span>Subtotal</span><span id="coSubtotal"></span></div>
+          <div class="summary-row"><span>Shipping</span><span id="coShipping"></span></div>
+          <div class="summary-row"><span>Estimated tax</span><span id="coTax"></span></div>
+          <div class="summary-row total"><span>Total</span><span class="mono" id="coTotal"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/main.js"></script>
+<script>
+  mountAppShell('products', 'user');
+  qs('icArrow').outerHTML = icon('arrow-left');
+  qs('icPlus').outerHTML = icon('plus');
+  qs('icCard').outerHTML = icon('credit-card');
+
+  if(CART.length===0){
+    showToast({ type:'warning', title:'Your cart is empty', message:'Add products before checking out.' });
+  }
+
+  const subtotal = cartSubtotal();
+  function shippingCost(){ return document.querySelector('input[name="ship"]:checked').value==='express' ? 34 : (subtotal>250?0:18.5); }
+  qs('shipStdPrice').textContent = subtotal>250 ? 'Free' : '$18.50';
+
+  function paintSummary(){
+    qs('checkoutItems').innerHTML = CART.map(item => { const p=getProduct(item.p); return `
+      <div class="flex" style="gap:10px;padding:8px 0;align-items:center">
+        <div class="cart-thumb" style="${tintStyle(getCategory(p.category).color)};width:44px;height:44px">${icon(p.icon)}</div>
+        <div style="flex:1;min-width:0"><div style="font-size:.82rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.name}</div><div style="font-size:.74rem;color:var(--slate-500)">Qty ${item.qty}</div></div>
+        <div style="font-size:.82rem;font-weight:700">${fmtMoney(p.price*item.qty)}</div>
+      </div>`; }).join('');
+    const ship = shippingCost(); const tax = subtotal*0.0725;
+    qs('coSubtotal').textContent = fmtMoney(subtotal);
+    qs('coShipping').textContent = ship===0?'Free':fmtMoney(ship);
+    qs('coTax').textContent = fmtMoney(tax);
+    qs('coTotal').textContent = fmtMoney(subtotal+ship+tax);
+  }
+  paintSummary();
+  document.querySelectorAll('input[name="ship"]').forEach(r => r.addEventListener('change', paintSummary));
+  document.querySelectorAll('input[name="pay"]').forEach(r => r.addEventListener('change', e => { qs('cardFields').style.display = e.target.value==='card' ? 'block':'none'; }));
+
+  let currentStep = 1; const totalSteps = 3;
+  function showStep(n){
+    document.querySelectorAll('.step-panel').forEach(p => p.style.display = (+p.dataset.panel===n)?'block':'none');
+    document.querySelectorAll('.step').forEach(s => { const sn=+s.dataset.step; s.classList.toggle('active', sn===n); s.classList.toggle('done', sn<n); });
+    qs('backBtn').style.visibility = n===1?'hidden':'visible';
+    qs('nextBtn').textContent = n===totalSteps ? 'Place Order' : n===1 ? 'Continue to Payment' : 'Continue to Review';
+    if(n===3){
+      qs('reviewItems').innerHTML = CART.map(item=>{ const p=getProduct(item.p); return `<div class="flex-between" style="padding:6px 0;font-size:.86rem"><span>${item.qty} × ${p.name}</span><strong>${fmtMoney(p.price*item.qty)}</strong></div>`; }).join('');
+      qs('reviewAddr').textContent = document.querySelector('input[name="addr"]:checked').closest('.radio-card').querySelector('strong').textContent + ' · ' + document.querySelector('input[name="addr"]:checked').closest('.radio-card').querySelector('span').textContent;
+      qs('reviewPay').textContent = document.querySelector('input[name="pay"]:checked').closest('.radio-card').querySelector('strong').textContent;
+    }
+    window.scrollTo({top: qs('stepper').offsetTop-100, behavior:'smooth'});
+  }
+  qs('nextBtn').addEventListener('click', () => {
+    if(currentStep===3){
+      if(!qs('agreeOrder').checked){ showToast({type:'error', title:'Confirmation required', message:'Please confirm the order before placing it.'}); return; }
+      const btn = qs('nextBtn'); btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> Placing order…`;
+      setTimeout(() => { window.location.href = 'order-confirmation.html'; }, 1000);
+      return;
+    }
+    currentStep++; showStep(currentStep);
+  });
+  qs('backBtn').addEventListener('click', () => { if(currentStep>1){ currentStep--; showStep(currentStep); } });
+  qs('addAddrBtn').addEventListener('click', () => showToast({type:'info', title:'Demo prototype', message:'Adding new addresses is not wired up in this mockup.'}));
+</script>
+</body>
+</html>

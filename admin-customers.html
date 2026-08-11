@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Customer Management — VerityMed Admin</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <aside class="app-sidebar" id="appSidebar"></aside>
+  <div class="app-main">
+    <div class="app-topbar" id="appTopbar"></div>
+
+    <div class="app-content">
+      <div class="page-head">
+        <div><div class="breadcrumb">Admin Console</div><h1>Customer Management</h1></div>
+      </div>
+
+      <div class="grid grid-4" style="margin-bottom:24px" id="custStats"></div>
+
+      <div class="card">
+        <div style="padding:18px 20px;border-bottom:1px solid var(--slate-150)" class="flex-between">
+          <div class="input-icon-wrap" style="width:280px"><span id="icSearch"></span><input class="form-control" id="custSearch" placeholder="Search clinics…"></div>
+          <select class="form-control" id="sortSelect" style="width:200px">
+            <option value="spend">Sort: Highest spend</option>
+            <option value="orders">Sort: Most orders</option>
+            <option value="recent">Sort: Recently joined</option>
+            <option value="name">Sort: Name A–Z</option>
+          </select>
+        </div>
+        <div class="table-wrap" style="border:none;border-radius:0">
+          <table class="table">
+            <thead><tr><th>Clinic</th><th>Primary contact</th><th>Tier</th><th>Orders</th><th>Lifetime spend</th><th>Customer since</th><th></th></tr></thead>
+            <tbody id="custBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="custModal"><div class="modal modal-lg" id="custModalContent"></div></div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/main.js"></script>
+<script>
+  mountAppShell('admin-customers', 'admin');
+  qs('icSearch').outerHTML = icon('search');
+
+  const customers = ADMIN_USERS.filter(u => u.status==='verified');
+
+  function tierOf(spend){ return spend>5000 ? 3 : spend>2000 ? 2 : 1; }
+  function tierBadge(spend){ const t=tierOf(spend); const map={1:'neutral',2:'info',3:'success'}; return `<span class="badge badge-${map[t]}">Tier ${t}</span>`; }
+
+  qs('custStats').innerHTML = [
+    { label:'Active Customers', value:customers.length, icon:'building', tint:'navy' },
+    { label:'Tier 3 Accounts', value:customers.filter(c=>tierOf(c.spent)===3).length, icon:'award', tint:'green' },
+    { label:'Avg. Lifetime Spend', value:fmtMoney(customers.reduce((s,c)=>s+c.spent,0)/customers.length), icon:'dollar-sign', tint:'teal', isText:true },
+    { label:'Total Orders', value:customers.reduce((s,c)=>s+c.orders,0), icon:'package', tint:'blue' },
+  ].map(s => `<div class="stat-card"><div class="stat-icon icon-tint-${s.tint}">${icon(s.icon)}</div><div class="stat-value">${s.isText?s.value:`<span data-count-to="${s.value}">0</span>`}</div><div class="stat-label">${s.label}</div></div>`).join('');
+  initCounters();
+
+  let state = { q:'', sort:'spend' };
+  function paint(){
+    let list = customers.filter(c => !state.q || c.clinic.toLowerCase().includes(state.q.toLowerCase()) || c.name.toLowerCase().includes(state.q.toLowerCase()));
+    if(state.sort==='spend') list = [...list].sort((a,b)=>b.spent-a.spent);
+    else if(state.sort==='orders') list = [...list].sort((a,b)=>b.orders-a.orders);
+    else if(state.sort==='recent') list = [...list].sort((a,b)=>new Date(b.joined)-new Date(a.joined));
+    else if(state.sort==='name') list = [...list].sort((a,b)=>a.clinic.localeCompare(b.clinic));
+
+    qs('custBody').innerHTML = list.length ? list.map(c => `
+      <tr>
+        <td><div class="flex" style="align-items:center;gap:10px"><div class="avatar avatar-sm">${c.clinic.split(' ').map(n=>n[0]).slice(0,2).join('')}</div><div class="cell-main">${c.clinic}</div></div></td>
+        <td>${c.name}<div style="font-size:.74rem;color:var(--slate-500)">${c.email}</div></td>
+        <td>${tierBadge(c.spent)}</td>
+        <td>${c.orders}</td>
+        <td class="cell-main">${fmtMoney(c.spent)}</td>
+        <td>${fmtDate(c.joined)}</td>
+        <td><button type="button" class="icon-btn" data-tip="View" onclick="openCust('${c.id}')">${icon('eye')}</button></td>
+      </tr>`).join('') : `<tr><td colspan="7"><div class="empty-state"><div class="es-icon">${icon('building')}</div><h3>No matching customers</h3><p>Try a different search.</p></div></td></tr>`;
+  }
+
+  function openCust(id){
+    const c = customers.find(x=>x.id===id);
+    const isHarbor = c.clinic==='Harbor Family Clinic';
+    qs('custModalContent').innerHTML = `
+      <div class="modal-head"><h3>${c.clinic}</h3><button type="button" class="icon-btn" data-modal-close>${icon('x')}</button></div>
+      <div class="modal-body">
+        <div class="flex-between" style="margin-bottom:18px">
+          <div>
+            <strong style="display:block">${c.name}</strong><span style="font-size:.82rem;color:var(--slate-500)">${c.specialty} · ${c.email}</span>
+          </div>
+          ${tierBadge(c.spent)}
+        </div>
+        <div class="grid grid-3" style="gap:12px;margin-bottom:22px">
+          <div class="stat-card"><div class="stat-value" style="font-size:1.3rem">${c.orders}</div><div class="stat-label">Total orders</div></div>
+          <div class="stat-card"><div class="stat-value" style="font-size:1.3rem">${fmtMoney(c.spent)}</div><div class="stat-label">Lifetime spend</div></div>
+          <div class="stat-card"><div class="stat-value" style="font-size:1.3rem">${fmtDate(c.joined)}</div><div class="stat-label">Customer since</div></div>
+        </div>
+        <h4 style="font-size:.86rem;margin-bottom:10px">${isHarbor ? 'Recent orders' : 'Order history'}</h4>
+        ${isHarbor ? ORDERS.slice(0,4).map(o=>`<div class="flex-between" style="padding:8px 0;border-bottom:1px solid var(--slate-100);font-size:.84rem"><span class="mono">${o.id}</span><span>${fmtDate(o.date)}</span><strong>${fmtMoney(o.total)}</strong></div>`).join('') : `<p style="font-size:.84rem;color:var(--slate-500)">Detailed order history isn't included for this sample clinic in the demo dataset — full history is available in Order Management.</p>`}
+      </div>
+      <div class="modal-foot"><button type="button" class="btn btn-outline" data-modal-close>Close</button><a href="admin-orders.html" class="btn btn-primary">View all orders</a></div>`;
+    openModal('custModal');
+  }
+
+  qs('custSearch').addEventListener('input', e => { state.q=e.target.value; paint(); });
+  qs('sortSelect').addEventListener('change', e => { state.sort=e.target.value; paint(); });
+
+  paint();
+</script>
+</body>
+</html>

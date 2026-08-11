@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order Management — VerityMed Admin</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <aside class="app-sidebar" id="appSidebar"></aside>
+  <div class="app-main">
+    <div class="app-topbar" id="appTopbar"></div>
+
+    <div class="app-content">
+      <div class="page-head">
+        <div><div class="breadcrumb">Admin Console</div><h1>Order Management</h1></div>
+        <button type="button" class="btn btn-outline" id="exportOrdBtn"><span id="icDownload"></span>Export Orders</button>
+      </div>
+
+      <div class="card">
+        <div class="tabs" id="ordTabs" style="padding:0 20px">
+          <button type="button" class="tab-btn active" data-s="all">All</button>
+          <button type="button" class="tab-btn" data-s="Processing">Processing</button>
+          <button type="button" class="tab-btn" data-s="Shipped">Shipped</button>
+          <button type="button" class="tab-btn" data-s="Out for Delivery">Out for Delivery</button>
+          <button type="button" class="tab-btn" data-s="Delivered">Delivered</button>
+          <button type="button" class="tab-btn" data-s="Cancelled">Cancelled</button>
+        </div>
+        <div style="padding:16px 20px 0"><div class="input-icon-wrap" style="width:280px"><span id="icSearch"></span><input class="form-control" id="ordSearch" placeholder="Search order ID or clinic…"></div></div>
+        <div class="table-wrap" style="border:none;border-radius:0">
+          <table class="table">
+            <thead><tr><th>Order</th><th>Clinic</th><th>Date</th><th>Items</th><th>Total</th><th>Status</th><th>Update status</th><th></th></tr></thead>
+            <tbody id="ordBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/main.js"></script>
+<script>
+  mountAppShell('admin-orders', 'admin');
+  qs('icDownload').outerHTML = icon('download');
+  qs('icSearch').outerHTML = icon('search');
+
+  function statusBadge(s){ const map={Delivered:'success',Cancelled:'danger',Processing:'neutral',Shipped:'info','Out for Delivery':'warning'}; return `<span class="badge badge-${map[s]}">${s}</span>`; }
+  const STATUSES = ['Processing','Shipped','Out for Delivery','Delivered','Cancelled'];
+
+  let state = { s:'all', q: getParam('q')||'' };
+  qs('ordSearch').value = state.q;
+
+  function paint(){
+    const list = ORDERS.filter(o => {
+      if(state.s!=='all' && o.status!==state.s) return false;
+      if(state.q && !(o.id.toLowerCase().includes(state.q.toLowerCase())||o.clinic.toLowerCase().includes(state.q.toLowerCase()))) return false;
+      return true;
+    });
+    qs('ordBody').innerHTML = list.length ? list.map(o => `
+      <tr>
+        <td class="cell-main mono">${o.id}</td>
+        <td>${o.clinic}</td>
+        <td>${fmtDate(o.date)}</td>
+        <td>${o.items.reduce((s,i)=>s+i.qty,0)} units</td>
+        <td class="cell-main">${fmtMoney(o.total)}</td>
+        <td>${statusBadge(o.status)}</td>
+        <td>
+          <select class="form-control" style="padding:6px 10px;font-size:.8rem" onchange="updateStatus('${o.id}', this.value)">
+            ${STATUSES.map(s=>`<option value="${s}" ${s===o.status?'selected':''}>${s}</option>`).join('')}
+          </select>
+        </td>
+        <td><a href="order-tracking.html?id=${o.id}" class="icon-btn" data-tip="View shipment">${icon('truck')}</a></td>
+      </tr>`).join('') : `<tr><td colspan="8"><div class="empty-state"><div class="es-icon">${icon('package')}</div><h3>No matching orders</h3><p>Try a different filter or search.</p></div></td></tr>`;
+  }
+
+  function updateStatus(id, newStatus){
+    const o = ORDERS.find(x=>x.id===id);
+    o.status = newStatus;
+    showToast({ type:'success', title:'Order updated', message:`${id} marked as ${newStatus}.` });
+    paint();
+  }
+
+  qs('ordTabs').addEventListener('click', e => { const b=e.target.closest('.tab-btn'); if(!b) return; document.querySelectorAll('#ordTabs .tab-btn').forEach(x=>x.classList.remove('active')); b.classList.add('active'); state.s=b.dataset.s; paint(); });
+  qs('ordSearch').addEventListener('input', e => { state.q=e.target.value; paint(); });
+  qs('exportOrdBtn').addEventListener('click', () => showToast({type:'success', title:'Export started', message:'orders-export.csv is downloading (demo only).'}));
+
+  paint();
+</script>
+</body>
+</html>

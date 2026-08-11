@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Category Management — VerityMed Admin</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <aside class="app-sidebar" id="appSidebar"></aside>
+  <div class="app-main">
+    <div class="app-topbar" id="appTopbar"></div>
+
+    <div class="app-content">
+      <div class="page-head">
+        <div><div class="breadcrumb">Admin Console</div><h1>Category Management</h1></div>
+        <button type="button" class="btn btn-primary" id="addCatBtn"><span id="icPlus"></span>Add Category</button>
+      </div>
+
+      <div class="grid grid-4" id="catGrid"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="catModal"><div class="modal" id="catModalContent"></div></div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/main.js"></script>
+<script>
+  mountAppShell('admin-categories', 'admin');
+  qs('icPlus').outerHTML = icon('plus');
+  const colorOptions = ['teal','blue','navy','red','amber','green'];
+  const iconOptions = ['shield','stethoscope','scalpel','bandage','syringe','pill','wheelchair','spray','flask','bed','box','layers'];
+
+  function paint(){
+    qs('catGrid').innerHTML = CATEGORIES.map(c => `
+      <div class="card card-pad">
+        <div class="flex-between" style="margin-bottom:14px">
+          <div class="cat-icon" style="${tintStyle(c.color)};margin:0">${icon(c.icon)}</div>
+          <div class="table-actions">
+            <button type="button" class="icon-btn" data-tip="Edit" onclick="editCat('${c.id}')">${icon('edit')}</button>
+            <button type="button" class="icon-btn danger" data-tip="Delete" onclick="deleteCat('${c.id}')">${icon('trash')}</button>
+          </div>
+        </div>
+        <h4 style="font-size:.95rem">${c.name}</h4>
+        <p style="font-size:.8rem;margin-top:4px">${c.desc}</p>
+        <div class="flex-between" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--slate-100)">
+          <span style="font-size:.78rem;color:var(--slate-500)">${PRODUCTS.filter(p=>p.category===c.id).length} live products</span>
+          <a href="products.html?cat=${c.id}" style="font-size:.78rem;font-weight:700;color:var(--teal-600)">View →</a>
+        </div>
+      </div>`).join('');
+  }
+
+  function catForm(c){
+    const isNew = !c;
+    c = c || { id:'', name:'', desc:'', icon:'box', color:'teal' };
+    return `
+      <div class="modal-head"><h3>${isNew?'Add category':'Edit category'}</h3><button type="button" class="icon-btn" data-modal-close>${icon('x')}</button></div>
+      <div class="modal-body">
+        <div class="form-group"><label class="form-label">Category name<span class="req">*</span></label><input type="text" class="form-control" id="cf_name" value="${c.name}"></div>
+        <div class="form-group"><label class="form-label">Description</label><input type="text" class="form-control" id="cf_desc" value="${c.desc}"></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Icon</label><select class="form-control" id="cf_icon">${iconOptions.map(i=>`<option value="${i}" ${i===c.icon?'selected':''}>${i}</option>`).join('')}</select></div>
+          <div class="form-group"><label class="form-label">Color</label><select class="form-control" id="cf_color">${colorOptions.map(cc=>`<option value="${cc}" ${cc===c.color?'selected':''}>${cc}</option>`).join('')}</select></div>
+        </div>
+      </div>
+      <div class="modal-foot"><button type="button" class="btn btn-outline" data-modal-close>Cancel</button><button type="button" class="btn btn-primary" id="cf_save">${isNew?'Add category':'Save changes'}</button></div>`;
+  }
+
+  function editCat(id){
+    const c = getCategory(id);
+    qs('catModalContent').innerHTML = catForm(c);
+    openModal('catModal');
+    qs('cf_save').addEventListener('click', () => {
+      c.name = qs('cf_name').value; c.desc = qs('cf_desc').value; c.icon = qs('cf_icon').value; c.color = qs('cf_color').value;
+      closeModal('catModal'); paint();
+      showToast({ type:'success', title:'Category updated', message:c.name });
+    });
+  }
+  function deleteCat(id){
+    const c = getCategory(id);
+    const inUse = PRODUCTS.some(p=>p.category===id);
+    if(inUse){ showToast({ type:'error', title:'Cannot delete category', message:'Reassign products in this category before deleting it.' }); return; }
+    confirmAction({ title:'Delete this category?', message:`"${c.name}" will be permanently removed.`, confirmLabel:'Delete category', danger:true,
+      onConfirm: () => { const idx = CATEGORIES.indexOf(c); CATEGORIES.splice(idx,1); paint(); showToast({type:'success', title:'Category deleted', message:c.name}); } });
+  }
+  qs('addCatBtn').addEventListener('click', () => {
+    qs('catModalContent').innerHTML = catForm(null);
+    openModal('catModal');
+    qs('cf_save').addEventListener('click', () => {
+      CATEGORIES.push({ id:'cat'+Date.now(), name:qs('cf_name').value||'Untitled category', desc:qs('cf_desc').value, icon:qs('cf_icon').value, color:qs('cf_color').value, count:0 });
+      closeModal('catModal'); paint();
+      showToast({ type:'success', title:'Category added', message:'It will now appear across the storefront.' });
+    });
+  });
+
+  paint();
+</script>
+</body>
+</html>

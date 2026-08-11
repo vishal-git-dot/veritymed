@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — VerityMed</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="page-loader"><div class="spinner spinner-lg"></div><p>Loading your dashboard…</p></div>
+
+<div class="app-shell">
+  <aside class="app-sidebar" id="appSidebar"></aside>
+  <div class="app-main">
+    <div class="app-topbar" id="appTopbar"></div>
+
+    <div class="app-content">
+      <div class="page-head">
+        <div>
+          <div class="breadcrumb">Provider Portal</div>
+          <h1>Welcome back, Dr. Marsh</h1>
+        </div>
+        <div class="chip-row">
+          <a href="orders.html" class="btn btn-outline"><span id="icOrders"></span>Order History</a>
+          <a href="products.html" class="btn btn-primary"><span id="icPlus"></span>New Order</a>
+        </div>
+      </div>
+
+      <div class="alert alert-success reveal in" style="margin-bottom:26px;align-items:center">
+        <span id="icVerified"></span>
+        <div class="flex-between w-full" style="flex-wrap:wrap;gap:10px">
+          <div><strong>Harbor Family Clinic is a verified provider</strong><p>Approved Dec 19, 2025 · Full catalog access, including prescription and controlled items.</p></div>
+          <a href="profile.html" style="font-size:.8rem;font-weight:700;white-space:nowrap">View credentials →</a>
+        </div>
+      </div>
+
+      <div class="grid grid-4" style="margin-bottom:28px" id="statCards"></div>
+
+      <h3 style="margin-bottom:14px;font-size:1rem">Quick actions</h3>
+      <div class="grid grid-4" style="margin-bottom:32px" id="quickActions"></div>
+
+      <div class="grid" style="grid-template-columns:1.7fr 1fr;gap:24px;align-items:start">
+        <div class="card card-pad">
+          <div class="flex-between" style="margin-bottom:16px">
+            <h3 style="font-size:1rem">Recent orders</h3>
+            <a href="orders.html" style="font-size:.8rem;font-weight:700;color:var(--teal-600)">View all</a>
+          </div>
+          <div class="table-wrap" style="border:none">
+            <table class="table">
+              <thead><tr><th>Order</th><th>Date</th><th>Items</th><th>Total</th><th>Status</th><th></th></tr></thead>
+              <tbody id="recentOrdersBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="flex-col gap-md">
+          <div class="card card-pad">
+            <div class="flex-between" style="margin-bottom:10px">
+              <h3 style="font-size:1rem">Notifications</h3>
+              <a href="notifications.html" style="font-size:.8rem;font-weight:700;color:var(--teal-600)">View all</a>
+            </div>
+            <div id="dashNotifList"></div>
+          </div>
+          <div class="card card-pad" style="background:var(--navy-950);color:#fff">
+            <div class="flex" style="align-items:center;gap:12px;margin-bottom:12px">
+              <span class="seal seal-sm" id="dashSeal"></span>
+              <div><strong style="display:block">Volume pricing</strong><span style="font-size:.76rem;color:var(--slate-400)">Tier 2 unlocked</span></div>
+            </div>
+            <p style="color:var(--slate-400);font-size:.83rem">Your clinic qualifies for Tier 2 discounts on PPE and injection supplies based on trailing 90-day order volume.</p>
+            <div class="progress" style="margin-top:14px"><div class="progress-bar" style="width:64%"></div></div>
+            <div style="font-size:.72rem;color:var(--slate-400);margin-top:6px">$1,280 to Tier 3</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/main.js"></script>
+<script>
+  mountAppShell('dashboard', 'user');
+  qs('icOrders').outerHTML = icon('package');
+  qs('icPlus').outerHTML = icon('plus');
+  qs('icVerified').outerHTML = icon('shield-check');
+  qs('dashSeal').innerHTML = icon('zap');
+
+  const totalSpend = ORDERS.reduce((s,o)=>s+o.total,0);
+  const activeShip = ORDERS.filter(o=>['Processing','Confirmed','Shipped','Out for Delivery'].includes(o.status)).length;
+
+  const stats = [
+    { label:'Total Orders', value:ORDERS.length, icon:'package', tint:'teal', trend:'+2 this month', up:true },
+    { label:'Lifetime Spend', value: fmtMoney(totalSpend), icon:'dollar-sign', tint:'green', trend:'+18% vs last quarter', up:true, isText:true },
+    { label:'Active Shipments', value: activeShip, icon:'truck', tint:'blue', trend:`${activeShip} in transit`, up:null },
+    { label:'Wishlist Items', value: WISHLIST.length, icon:'heart', tint:'amber', trend:'Saved for later', up:null },
+  ];
+  qs('statCards').innerHTML = stats.map(s => `
+    <div class="stat-card reveal in">
+      <div class="stat-icon icon-tint-${s.tint}">${icon(s.icon)}</div>
+      <div class="stat-value">${s.isText ? s.value : `<span data-count-to="${s.value}">0</span>`}</div>
+      <div class="stat-label">${s.label}</div>
+      ${s.up!==null ? `<div class="stat-trend ${s.up?'up':'down'}">${icon(s.up?'trending-up':'trending-down')}${s.trend}</div>` : `<div class="stat-trend" style="color:var(--slate-500)">${s.trend}</div>`}
+    </div>`).join('');
+  initCounters();
+
+  const quickActionsData = [
+    { label:'Browse Catalog', desc:'Search the full product list', icon:'grid', href:'products.html', tint:'teal' },
+    { label:'Reorder Essentials', desc:'Repeat your last PPE order', icon:'refresh', href:'products.html', tint:'blue' },
+    { label:'Track a Shipment', desc:'Live status on active orders', icon:'truck', href:'order-tracking.html?id=ORD-58144', tint:'amber' },
+    { label:'Update Profile', desc:'Clinic &amp; credential details', icon:'user', href:'profile.html', tint:'green' },
+  ];
+  qs('quickActions').innerHTML = quickActionsData.map(a => `
+    <a href="${a.href}" class="card card-pad card-hover reveal in">
+      <div class="stat-icon icon-tint-${a.tint}">${icon(a.icon)}</div>
+      <strong style="font-size:.9rem;display:block;margin-top:4px">${a.label}</strong>
+      <span style="font-size:.78rem;color:var(--slate-500)">${a.desc}</span>
+    </a>`).join('');
+
+  qs('recentOrdersBody').innerHTML = ORDERS.slice(0,5).map(o => `
+    <tr>
+      <td class="cell-main mono">${o.id}</td>
+      <td>${fmtDate(o.date)}</td>
+      <td>${o.items.reduce((s,i)=>s+i.qty,0)} units</td>
+      <td class="cell-main">${fmtMoney(o.total)}</td>
+      <td><span class="badge badge-${o.status==='Delivered'?'success':o.status==='Cancelled'?'danger':o.status==='Processing'?'neutral':'info'}">${o.status}</span></td>
+      <td><a href="order-tracking.html?id=${o.id}" class="icon-btn" data-tip="Track order">${icon('arrow-up-right')}</a></td>
+    </tr>`).join('');
+
+  qs('dashNotifList').innerHTML = NOTIFICATIONS.slice(0,4).map(notifItemHTML).join('');
+</script>
+</body>
+</html>

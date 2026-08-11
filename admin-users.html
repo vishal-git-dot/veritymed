@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>User Management — VerityMed Admin</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <aside class="app-sidebar" id="appSidebar"></aside>
+  <div class="app-main">
+    <div class="app-topbar" id="appTopbar"></div>
+
+    <div class="app-content">
+      <div class="page-head">
+        <div><div class="breadcrumb">Admin Console</div><h1>User Management</h1></div>
+        <button type="button" class="btn btn-primary" id="addUserBtn"><span id="icPlus"></span>Add User</button>
+      </div>
+
+      <div class="card">
+        <div style="padding:18px 20px;border-bottom:1px solid var(--slate-150)" class="flex-between" >
+          <div class="input-icon-wrap" style="width:280px"><span id="icSearch"></span><input class="form-control" id="userSearch" placeholder="Search name, clinic, email…"></div>
+          <div class="chip-row" id="statusFilter">
+            <button type="button" class="filter-pill active" data-s="all">All</button>
+            <button type="button" class="filter-pill" data-s="verified">Verified</button>
+            <button type="button" class="filter-pill" data-s="pending">Pending</button>
+            <button type="button" class="filter-pill" data-s="rejected">Rejected</button>
+            <button type="button" class="filter-pill" data-s="suspended">Suspended</button>
+          </div>
+        </div>
+        <div class="table-wrap" style="border:none;border-radius:0">
+          <table class="table">
+            <thead><tr><th>Provider</th><th>Clinic</th><th>Specialty</th><th>Status</th><th>Joined</th><th>Orders</th><th>Spent</th><th></th></tr></thead>
+            <tbody id="usersBody"></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="userPagination" style="padding-bottom:20px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- USER DETAIL MODAL -->
+<div class="modal-overlay" id="userModal">
+  <div class="modal modal-lg" id="userModalContent"></div>
+</div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/main.js"></script>
+<script>
+  mountAppShell('admin-users', 'admin');
+  qs('icPlus').outerHTML = icon('plus');
+  qs('icSearch').outerHTML = icon('search');
+
+  function statusBadge(s){ const map={verified:'success',pending:'warning',rejected:'danger',suspended:'neutral'}; return `<span class="badge badge-${map[s]}">${s}</span>`; }
+
+  let state = { q:'', status:'all', page:1 };
+  const perPage = 8;
+
+  function getFiltered(){
+    return ADMIN_USERS.filter(u => {
+      if(state.status!=='all' && u.status!==state.status) return false;
+      if(state.q){ const q=state.q.toLowerCase(); if(!(u.name.toLowerCase().includes(q)||u.clinic.toLowerCase().includes(q)||u.email.toLowerCase().includes(q))) return false; }
+      return true;
+    });
+  }
+
+  function paint(){
+    const filtered = getFiltered();
+    const totalPages = Math.max(1, Math.ceil(filtered.length/perPage));
+    state.page = Math.min(state.page, totalPages);
+    const items = filtered.slice((state.page-1)*perPage, state.page*perPage);
+
+    qs('usersBody').innerHTML = items.length ? items.map(u => `
+      <tr>
+        <td><div class="flex" style="align-items:center;gap:10px"><div class="avatar avatar-sm">${u.name.split(' ').map(n=>n[0]).slice(-2).join('')}</div><div><div class="cell-main">${u.name}</div><div style="font-size:.74rem;color:var(--slate-500)">${u.email}</div></div></div></td>
+        <td>${u.clinic}</td>
+        <td>${u.specialty}</td>
+        <td>${statusBadge(u.status)}</td>
+        <td>${fmtDate(u.joined)}</td>
+        <td>${u.orders}</td>
+        <td class="cell-main">${fmtMoney(u.spent)}</td>
+        <td>
+          <div class="table-actions">
+            <button type="button" class="icon-btn" data-tip="View" onclick="openUser('${u.id}')">${icon('eye')}</button>
+            <div class="dropdown" data-dropdown style="display:inline-block">
+              <button type="button" class="icon-btn" data-dropdown-trigger data-tip="More">${icon('more-vertical')}</button>
+              <div class="dropdown-menu" data-dropdown-panel style="right:0">
+                <button type="button" onclick="toggleSuspend('${u.id}')">${icon(u.status==='suspended'?'check-circle':'x-circle')}${u.status==='suspended'?'Reactivate':'Suspend'} user</button>
+                <button type="button" onclick="showToast({type:'info',title:'Demo prototype',message:'Editing user roles is not wired up in this mockup.'})">${icon('edit')}Edit user</button>
+                <div class="dd-divider"></div>
+                <button type="button" style="color:var(--red-600)" onclick="deleteUser('${u.id}')">${icon('trash')}Delete user</button>
+              </div>
+            </div>
+          </div>
+        </td>
+      </tr>`).join('') : `<tr><td colspan="8"><div class="empty-state"><div class="es-icon">${icon('users')}</div><h3>No matching users</h3><p>Try a different search or filter.</p></div></td></tr>`;
+
+    let pagHtml='';
+    if(totalPages>1){
+      pagHtml += `<button type="button" class="page-btn" data-page="${state.page-1}" ${state.page===1?'disabled':''}>${icon('chevron-left')}</button>`;
+      for(let i=1;i<=totalPages;i++) pagHtml += `<button type="button" class="page-btn ${i===state.page?'active':''}" data-page="${i}">${i}</button>`;
+      pagHtml += `<button type="button" class="page-btn" data-page="${state.page+1}" ${state.page===totalPages?'disabled':''}>${icon('chevron-right')}</button>`;
+    }
+    qs('userPagination').innerHTML = pagHtml;
+    initDropdowns();
+  }
+
+  function openUser(id){
+    const u = ADMIN_USERS.find(x=>x.id===id);
+    qs('userModalContent').innerHTML = `
+      <div class="modal-head"><h3>Provider details</h3><button type="button" class="icon-btn" data-modal-close>${icon('x')}</button></div>
+      <div class="modal-body">
+        <div class="flex" style="gap:16px;align-items:center;margin-bottom:22px">
+          <div class="avatar avatar-lg">${u.name.split(' ').map(n=>n[0]).slice(-2).join('')}</div>
+          <div><h3>${u.name}</h3><p style="margin-top:2px">${u.specialty} · ${u.clinic}</p></div>
+          <div style="margin-left:auto">${statusBadge(u.status)}</div>
+        </div>
+        <div class="grid grid-2" style="gap:16px;margin-bottom:20px">
+          <div><div style="font-size:.72rem;color:var(--slate-500);font-weight:700;text-transform:uppercase">Email</div><div style="font-size:.86rem;margin-top:3px">${u.email}</div></div>
+          <div><div style="font-size:.72rem;color:var(--slate-500);font-weight:700;text-transform:uppercase">Phone</div><div style="font-size:.86rem;margin-top:3px">${u.phone}</div></div>
+          <div><div style="font-size:.72rem;color:var(--slate-500);font-weight:700;text-transform:uppercase">License</div><div class="mono" style="font-size:.86rem;margin-top:3px">${u.license}</div></div>
+          <div><div style="font-size:.72rem;color:var(--slate-500);font-weight:700;text-transform:uppercase">Member since</div><div style="font-size:.86rem;margin-top:3px">${fmtDate(u.joined)}</div></div>
+        </div>
+        <div class="grid grid-3" style="gap:12px">
+          <div class="stat-card"><div class="stat-value" style="font-size:1.3rem">${u.orders}</div><div class="stat-label">Total orders</div></div>
+          <div class="stat-card"><div class="stat-value" style="font-size:1.3rem">${fmtMoney(u.spent)}</div><div class="stat-label">Lifetime spend</div></div>
+          <div class="stat-card"><div class="stat-value" style="font-size:1.3rem">${u.status==='verified'?'Full':'None'}</div><div class="stat-label">Catalog access</div></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" data-modal-close>Close</button>
+        ${u.status==='pending' ? `<a href="admin-verification.html" class="btn btn-primary">Review documents</a>` : `<button type="button" class="btn btn-outline" onclick="showToast({type:'info',title:'Demo prototype',message:'Messaging users is not wired up in this mockup.'})">${icon('mail')} Email user</button>`}
+      </div>`;
+    openModal('userModal');
+  }
+
+  function toggleSuspend(id){
+    const u = ADMIN_USERS.find(x=>x.id===id);
+    const was = u.status;
+    u.status = was==='suspended' ? 'verified' : 'suspended';
+    showToast({ type: u.status==='suspended'?'warning':'success', title: u.status==='suspended'?'User suspended':'User reactivated', message: u.name });
+    paint();
+  }
+  function deleteUser(id){
+    const u = ADMIN_USERS.find(x=>x.id===id);
+    confirmAction({ title:'Delete this user?', message:`This will permanently remove ${u.name} and their order history. This cannot be undone.`, confirmLabel:'Delete user', danger:true,
+      onConfirm: () => { const idx = ADMIN_USERS.indexOf(u); ADMIN_USERS.splice(idx,1); paint(); showToast({type:'success', title:'User deleted', message:`${u.name} was removed.`}); } });
+  }
+
+  qs('userSearch').addEventListener('input', e => { state.q=e.target.value; state.page=1; paint(); });
+  qs('statusFilter').addEventListener('click', e => { const b=e.target.closest('[data-s]'); if(!b) return; document.querySelectorAll('#statusFilter .filter-pill').forEach(x=>x.classList.remove('active')); b.classList.add('active'); state.status=b.dataset.s; state.page=1; paint(); });
+  qs('userPagination').addEventListener('click', e => { const b=e.target.closest('[data-page]'); if(!b||b.disabled) return; state.page=parseInt(b.dataset.page); paint(); });
+  qs('addUserBtn').addEventListener('click', () => showToast({type:'info', title:'Demo prototype', message:'Manually adding users is not wired up in this mockup.'}));
+
+  paint();
+</script>
+</body>
+</html>

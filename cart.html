@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shopping Cart — VerityMed</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <aside class="app-sidebar" id="appSidebar"></aside>
+  <div class="app-main">
+    <div class="app-topbar" id="appTopbar"></div>
+
+    <div class="app-content">
+      <div class="page-head">
+        <div><div class="breadcrumb">Provider Portal / Shop</div><h1>Shopping Cart</h1></div>
+        <a href="products.html" class="btn btn-outline"><span id="icArrow"></span>Continue shopping</a>
+      </div>
+
+      <div id="cartWrap" class="grid" style="grid-template-columns:1.7fr 1fr;gap:24px;align-items:start">
+        <div class="card card-pad" id="cartItemsCard">
+          <div class="flex-between" style="margin-bottom:6px">
+            <h3 style="font-size:1rem">Items (<span id="itemCount">0</span>)</h3>
+            <button type="button" class="btn btn-ghost btn-sm" id="clearCartBtn"><span id="icTrash"></span>Clear cart</button>
+          </div>
+          <div id="cartRows"></div>
+        </div>
+
+        <div class="card card-pad" style="position:sticky;top:88px">
+          <h3 style="font-size:1rem;margin-bottom:16px">Order Summary</h3>
+          <div class="summary-row"><span>Subtotal</span><span id="sumSubtotal"></span></div>
+          <div class="summary-row"><span>Estimated shipping</span><span id="sumShipping"></span></div>
+          <div class="summary-row"><span>Estimated tax</span><span id="sumTax"></span></div>
+          <div class="summary-row total"><span>Total</span><span class="mono" id="sumTotal"></span></div>
+
+          <div class="form-group" style="margin-top:16px">
+            <label class="form-label">Promo code</label>
+            <div class="flex gap-sm"><input type="text" class="form-control" placeholder="Enter code" id="promoInput"><button type="button" class="btn btn-outline" id="promoBtn">Apply</button></div>
+          </div>
+
+          <a href="checkout.html" class="btn btn-primary btn-block btn-lg" style="margin-top:8px" id="checkoutBtn">Proceed to Checkout</a>
+          <div class="flex" style="align-items:center;gap:8px;justify-content:center;margin-top:14px;color:var(--slate-500);font-size:.76rem"><span id="icLock"></span>Secure checkout · Net-30 terms available</div>
+        </div>
+      </div>
+
+      <div class="empty-state" id="emptyCart" style="display:none">
+        <div class="es-icon"><span id="icEmptyCart"></span></div>
+        <h3>Your cart is empty</h3>
+        <p>Browse the catalog to add PPE, diagnostics, pharmaceuticals and more to your order.</p>
+        <a href="products.html" class="btn btn-primary">Browse Products</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/main.js"></script>
+<script>
+  mountAppShell('products', 'user');
+  qs('icArrow').outerHTML = icon('arrow-left');
+  qs('icTrash').outerHTML = icon('trash');
+  qs('icLock').outerHTML = icon('lock');
+  qs('icEmptyCart').outerHTML = icon('cart');
+
+  function cartRowHTML(item){
+    const p = getProduct(item.p);
+    const cat = getCategory(p.category);
+    return `
+    <div class="cart-row" data-cart-row data-id="${p.id}">
+      <div class="cart-thumb" style="${tintStyle(cat.color)}">${icon(p.icon)}</div>
+      <div style="flex:1;min-width:0">
+        <a href="product-detail.html?id=${p.id}" style="font-weight:700;font-size:.92rem;color:var(--slate-900)">${p.name}</a>
+        <div class="mono" style="font-size:.76rem;color:var(--slate-500);margin-top:3px">${p.sku} · ${p.unit}</div>
+        <button type="button" class="btn btn-ghost btn-sm" data-remove-item="${p.id}" style="padding:4px 0;color:var(--red-600);font-size:.76rem;margin-top:4px">Remove</button>
+      </div>
+      <div class="qty-stepper" data-item="${p.id}"><button type="button" data-qty="dec">−</button><span class="qty-val">${item.qty}</span><button type="button" data-qty="inc">+</button></div>
+      <div style="width:90px;text-align:right;font-weight:700;font-family:var(--font-display)">${fmtMoney(p.price*item.qty)}</div>
+    </div>`;
+  }
+
+  function recalcCartPage(){
+    qs('itemCount').textContent = cartCount();
+    if(CART.length===0){
+      qs('cartWrap').style.display = 'none';
+      qs('emptyCart').style.display = 'block';
+      return;
+    }
+    qs('cartWrap').style.display = 'grid';
+    qs('emptyCart').style.display = 'none';
+    qs('cartRows').innerHTML = CART.map(cartRowHTML).join('');
+    const subtotal = cartSubtotal();
+    const shipping = subtotal > 250 ? 0 : 18.50;
+    const tax = subtotal * 0.0725;
+    qs('sumSubtotal').textContent = fmtMoney(subtotal);
+    qs('sumShipping').textContent = shipping===0 ? 'Free' : fmtMoney(shipping);
+    qs('sumTax').textContent = fmtMoney(tax);
+    qs('sumTotal').textContent = fmtMoney(subtotal + shipping + tax);
+  }
+  window.recalcCartPage = recalcCartPage;
+
+  qs('clearCartBtn').addEventListener('click', () => {
+    confirmAction({ title:'Clear your cart?', message:'This will remove all items currently in your cart.', confirmLabel:'Clear cart', danger:true,
+      onConfirm: () => { CART = []; updateCartBadges(); recalcCartPage(); showToast({type:'info', title:'Cart cleared', message:'All items were removed.'}); } });
+  });
+  qs('promoBtn').addEventListener('click', () => {
+    const val = qs('promoInput').value.trim();
+    if(!val){ showToast({type:'error', title:'Enter a code', message:'Please type a promo code first.'}); return; }
+    showToast({type:'error', title:'Invalid code', message:`"${val}" is not a recognized promo code.`});
+  });
+
+  recalcCartPage();
+</script>
+</body>
+</html>

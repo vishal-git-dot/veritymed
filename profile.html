@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Profile — VerityMed</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <aside class="app-sidebar" id="appSidebar"></aside>
+  <div class="app-main">
+    <div class="app-topbar" id="appTopbar"></div>
+
+    <div class="app-content">
+      <div class="page-head">
+        <div><div class="breadcrumb">Provider Portal</div><h1>My Profile</h1></div>
+      </div>
+
+      <div class="card card-pad" style="margin-bottom:24px">
+        <div class="flex" style="align-items:center;gap:18px;flex-wrap:wrap">
+          <div class="avatar avatar-lg">EM</div>
+          <div style="flex:1;min-width:200px">
+            <h3>Dr. Elena Marsh</h3>
+            <p style="margin-top:2px">Family Medicine · Harbor Family Clinic</p>
+          </div>
+          <span class="badge badge-success" style="padding:8px 14px"><span id="icShield"></span>Verified Provider</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="tabs" id="profileTabs" style="padding:0 20px">
+          <button type="button" class="tab-btn active" data-tab="personal">Personal Info</button>
+          <button type="button" class="tab-btn" data-tab="clinic">Clinic Details</button>
+          <button type="button" class="tab-btn" data-tab="credentials">Credentials</button>
+        </div>
+
+        <div style="padding:26px">
+          <div class="tab-panel active" data-panel="personal">
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">First name</label><input type="text" class="form-control" value="Elena"></div>
+              <div class="form-group"><label class="form-label">Last name</label><input type="text" class="form-control" value="Marsh"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Email address</label><input type="email" class="form-control" value="e.marsh@harborclinic-demo.com"></div>
+              <div class="form-group"><label class="form-label">Phone number</label><input type="tel" class="form-control" value="(415) 555-0118"></div>
+            </div>
+            <div class="form-group" style="max-width:340px"><label class="form-label">Specialty</label><select class="form-control" id="specSelect"></select></div>
+            <button type="button" class="btn btn-primary" id="savePersonalBtn">Save changes</button>
+          </div>
+
+          <div class="tab-panel" data-panel="clinic">
+            <div class="form-group"><label class="form-label">Clinic / business name</label><input type="text" class="form-control" value="Harbor Family Clinic"></div>
+            <div class="form-group"><label class="form-label">Street address</label><input type="text" class="form-control" value="428 Bayview Ave"></div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">City</label><input type="text" class="form-control" value="San Francisco"></div>
+              <div class="form-group"><label class="form-label">State</label><input type="text" class="form-control" value="California"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">ZIP code</label><input type="text" class="form-control" value="94121"></div>
+              <div class="form-group"><label class="form-label">Clinic phone</label><input type="tel" class="form-control" value="(415) 555-0100"></div>
+            </div>
+            <button type="button" class="btn btn-primary" id="saveClinicBtn">Save changes</button>
+          </div>
+
+          <div class="tab-panel" data-panel="credentials">
+            <div class="alert alert-success" style="margin-bottom:22px"><span id="icShield2"></span><div><strong>Fully verified</strong><p>Approved by our credentialing team on Dec 19, 2025. Full catalog access is active.</p></div></div>
+            <div id="credDocsList"></div>
+            <div class="hr-space"></div>
+            <label class="form-label" style="margin-bottom:10px;display:block">Upload an additional document</label>
+            <div class="dropzone" id="dz1"><div class="dz-icon" id="dzIcon"></div><strong>Click to upload or drag and drop</strong><p>PDF, JPG or PNG · up to 10MB</p></div>
+            <input type="file" id="dzInput1" hidden>
+            <div id="dzList1"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/main.js"></script>
+<script>
+  mountAppShell('profile', 'user');
+  qs('icShield').outerHTML = icon('shield-check');
+  qs('icShield2').outerHTML = icon('shield-check');
+  qs('dzIcon').innerHTML = icon('upload-cloud');
+  initDropzone('dz1','dzInput1','dzList1');
+
+  qs('specSelect').innerHTML = SPECIALTIES.map(s => `<option ${s==='Family Medicine'?'selected':''}>${s}</option>`).join('');
+
+  const creds = [
+    { name:'Medical License', file:'marsh_md_license.pdf', date:'Dec 15, 2025' },
+    { name:'Business / Clinic Registration', file:'harborclinic_business_cert.pdf', date:'Dec 15, 2025' },
+    { name:'Government-Issued ID', file:'marsh_state_id.jpg', date:'Dec 15, 2025' },
+    { name:'Malpractice Insurance Certificate', file:'harborclinic_malpractice.pdf', date:'Dec 16, 2025' },
+  ];
+  qs('credDocsList').innerHTML = creds.map(d => `
+    <div class="flex-between" style="padding:12px 0;border-bottom:1px solid var(--slate-100)">
+      <div class="flex" style="align-items:center;gap:12px">
+        <div style="width:38px;height:38px;border-radius:9px;background:var(--teal-50);color:var(--teal-600);display:flex;align-items:center;justify-content:center">${icon('file-text')}</div>
+        <div><div style="font-size:.86rem;font-weight:600">${d.name}</div><div style="font-size:.74rem;color:var(--slate-500)" class="mono">${d.file} · Uploaded ${d.date}</div></div>
+      </div>
+      <span class="badge badge-success">Approved</span>
+    </div>`).join('');
+
+  qs('savePersonalBtn').addEventListener('click', () => showToast({type:'success', title:'Profile updated', message:'Your personal information was saved.'}));
+  qs('saveClinicBtn').addEventListener('click', () => showToast({type:'success', title:'Clinic details updated', message:'Changes saved successfully.'}));
+
+  document.querySelectorAll('#profileTabs .tab-btn').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('#profileTabs .tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelector(`.tab-panel[data-panel="${btn.dataset.tab}"]`).classList.add('active');
+  }));
+</script>
+</body>
+</html>

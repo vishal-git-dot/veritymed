@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Product Details — VerityMed</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <aside class="app-sidebar" id="appSidebar"></aside>
+  <div class="app-main">
+    <div class="app-topbar" id="appTopbar"></div>
+
+    <div class="app-content">
+      <div class="breadcrumb" id="crumb"></div>
+
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:40px;margin-bottom:48px" id="productTop"></div>
+
+      <div class="card" style="margin-bottom:48px">
+        <div class="tabs" id="detailTabs" style="padding:0 22px">
+          <button type="button" class="tab-btn active" data-tab="desc">Description</button>
+          <button type="button" class="tab-btn" data-tab="specs">Specifications</button>
+          <button type="button" class="tab-btn" data-tab="reviews">Reviews</button>
+        </div>
+        <div style="padding:26px">
+          <div class="tab-panel active" data-panel="desc" id="descPanel"></div>
+          <div class="tab-panel" data-panel="specs" id="specsPanel"></div>
+          <div class="tab-panel" data-panel="reviews" id="reviewsPanel"></div>
+        </div>
+      </div>
+
+      <h3 style="margin-bottom:16px;font-size:1.1rem">You may also need</h3>
+      <div class="grid products-grid" id="relatedGrid"></div>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/main.js"></script>
+<script>
+  mountAppShell('products', 'user');
+  const p = getProduct(getParam('id')) || PRODUCTS[0];
+  const cat = getCategory(p.category);
+  document.title = p.name + ' — VerityMed';
+
+  qs('crumb').innerHTML = `<a href="products.html">Shop</a>${icon('chevron-right')}<a href="products.html?cat=${cat.id}">${cat.name}</a>${icon('chevron-right')}<span style="color:var(--slate-700)">${p.name}</span>`;
+
+  const isWished = WISHLIST.includes(p.id);
+  const stockClass = p.stock===0 ? 'out' : p.stock<100 ? 'low' : 'in';
+  const stockLabel = p.stock===0 ? 'Out of stock' : p.stock<100 ? `Low stock — only ${p.stock} left` : `In stock — ${p.stock} available`;
+
+  qs('productTop').innerHTML = `
+    <div>
+      <div class="product-media" style="${tintStyle(cat.color)};border-radius:var(--r-lg);aspect-ratio:1/1;position:relative">
+        ${p.badge ? `<span class="badge badge-teal p-badge">${p.badge}</span>` : ''}
+        <div class="icon-tile" style="width:55%;height:55%;margin:auto">${icon(p.icon)}</div>
+      </div>
+    </div>
+    <div>
+      <span class="product-cat" style="font-size:.78rem">${cat.name}${p.rx?' · Prescription item':''}</span>
+      <h1 style="font-size:1.7rem;margin-top:8px">${p.name}</h1>
+      <div class="flex" style="align-items:center;gap:14px;margin-top:10px">
+        ${starsHTML(p.rating, p.reviews)}
+        <span class="mono" style="font-size:.78rem;color:var(--slate-500)">SKU ${p.sku}</span>
+      </div>
+      <div class="flex" style="align-items:baseline;gap:8px;margin-top:20px">
+        <span style="font-family:var(--font-display);font-size:2.1rem;font-weight:700;color:var(--navy-950)">${fmtMoney(p.price)}</span>
+        <span style="color:var(--slate-500);font-size:.9rem">/ ${p.unit}</span>
+      </div>
+      <span class="stock-strip ${stockClass}" style="margin-top:8px">${icon('dot')}${stockLabel}</span>
+      ${p.rx ? `<div class="alert alert-warning" style="margin-top:16px"><span>${icon('alert-triangle')}</span><div><strong>Verified providers only</strong><p>This item requires an approved account before it can be added to checkout.</p></div></div>` : ''}
+
+      <div class="flex" style="gap:12px;align-items:center;margin-top:24px">
+        <div class="qty-stepper" data-item="${p.id}" id="detailQty">
+          <button type="button" data-qty="dec">−</button><span class="qty-val">1</span><button type="button" data-qty="inc">+</button>
+        </div>
+        <button type="button" class="btn btn-primary btn-lg" id="addToCartBtn" style="flex:1">${icon('cart')} Add to Cart</button>
+        <button type="button" class="icon-btn ${isWished?'active':''}" id="wishBtn" style="width:48px;height:48px;border:1.5px solid var(--slate-200);border-radius:var(--r-sm)" data-tip="Save for later">${icon(isWished?'heart-filled':'heart')}</button>
+      </div>
+
+      <div class="card card-pad" style="margin-top:24px;background:var(--slate-50)">
+        <div class="flex" style="gap:12px;margin-bottom:12px"><span style="color:var(--teal-600)">${icon('truck')}</span><div><strong style="font-size:.86rem;display:block">Ships in 1–2 business days</strong><span style="font-size:.78rem;color:var(--slate-500)">From our Denver distribution center</span></div></div>
+        <div class="flex" style="gap:12px"><span style="color:var(--teal-600)">${icon('building')}</span><div><strong style="font-size:.86rem;display:block">Manufactured by ${p.manufacturer}</strong><span style="font-size:.78rem;color:var(--slate-500)">Verified supplier on the VerityMed network</span></div></div>
+      </div>
+    </div>`;
+
+  qs('descPanel').innerHTML = `<p style="max-width:640px">${p.desc}</p>`;
+  qs('specsPanel').innerHTML = `<div class="table-wrap" style="border:none;max-width:520px"><table class="table">${Object.entries(p.specs).map(([k,v])=>`<tr><td class="cell-main" style="width:40%">${k}</td><td>${v}</td></tr>`).join('')}</table></div>`;
+
+  const mockReviews = [
+    { name:'Dr. Priya Nadkarni', clinic:'Sunridge Pediatrics', rating:5, text:'Consistent quality order after order. Packaging keeps everything sterile in transit.' },
+    { name:'Dr. Hyun-woo Baek', clinic:'Baek Physical Therapy Clinic', rating:4, text:'Good value at this unit price. Would like slightly faster restock notifications.' },
+    { name:'Dr. Grace Olumide', clinic:'Olumide Wellness Center', rating:5, text:'Exactly as described, and reordering from history takes seconds now.' },
+  ];
+  qs('reviewsPanel').innerHTML = `
+    <div class="flex" style="align-items:center;gap:20px;margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid var(--slate-100)">
+      <div style="font-family:var(--font-display);font-size:2.4rem;font-weight:700">${p.rating.toFixed(1)}</div>
+      <div>${starsHTML(p.rating)}<span style="font-size:.8rem;color:var(--slate-500)">${p.reviews} verified provider reviews</span></div>
+    </div>
+    <div class="flex-col gap-lg">
+      ${mockReviews.map(r => `
+        <div>
+          <div class="flex-between" style="margin-bottom:6px">
+            <div class="flex" style="align-items:center;gap:10px"><div class="avatar avatar-sm">${r.name.split(' ').map(n=>n[0]).slice(-2).join('')}</div><div><strong style="font-size:.86rem;display:block">${r.name}</strong><span style="font-size:.75rem;color:var(--slate-500)">${r.clinic}</span></div></div>
+            ${starsHTML(r.rating)}
+          </div>
+          <p style="font-size:.88rem;margin-left:46px">${r.text}</p>
+        </div>`).join('')}
+    </div>`;
+
+  document.querySelectorAll('#detailTabs .tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#detailTabs .tab-btn').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelector(`.tab-panel[data-panel="${btn.dataset.tab}"]`).classList.add('active');
+    });
+  });
+
+  qs('addToCartBtn').addEventListener('click', () => {
+    const qty = parseInt(qs('detailQty').querySelector('.qty-val').textContent, 10);
+    addToCart(p.id, qty, qs('addToCartBtn'));
+  });
+  qs('wishBtn').addEventListener('click', () => toggleWishlist(p.id, qs('wishBtn')));
+
+  const related = PRODUCTS.filter(x => x.category===p.category && x.id!==p.id).slice(0,4);
+  renderProductGrid('relatedGrid', related.length ? related : PRODUCTS.filter(x=>x.id!==p.id).slice(0,4));
+</script>
+</body>
+</html>

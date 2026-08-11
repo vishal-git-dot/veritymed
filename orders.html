@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order History — VerityMed</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="page-loader"><div class="spinner spinner-lg"></div><p>Loading your orders…</p></div>
+
+<div class="app-shell">
+  <aside class="app-sidebar" id="appSidebar"></aside>
+  <div class="app-main">
+    <div class="app-topbar" id="appTopbar"></div>
+
+    <div class="app-content">
+      <div class="page-head">
+        <div><div class="breadcrumb">Provider Portal</div><h1>Order History</h1></div>
+        <a href="products.html" class="btn btn-primary"><span id="icPlus"></span>New Order</a>
+      </div>
+
+      <div class="card">
+        <div class="tabs" id="statusTabs" style="padding:0 20px">
+          <button type="button" class="tab-btn active" data-status="all">All Orders</button>
+          <button type="button" class="tab-btn" data-status="Processing">Processing</button>
+          <button type="button" class="tab-btn" data-status="Shipped">Shipped</button>
+          <button type="button" class="tab-btn" data-status="Out for Delivery">Out for Delivery</button>
+          <button type="button" class="tab-btn" data-status="Delivered">Delivered</button>
+          <button type="button" class="tab-btn" data-status="Cancelled">Cancelled</button>
+        </div>
+        <div class="table-wrap" style="border:none;border-radius:0">
+          <table class="table">
+            <thead><tr><th>Order</th><th>Date placed</th><th>Items</th><th>Total</th><th>Status</th><th>Tracking</th><th></th></tr></thead>
+            <tbody id="ordersBody"></tbody>
+          </table>
+        </div>
+        <div class="empty-state" id="emptyOrders" style="display:none">
+          <div class="es-icon"><span id="icEmpty"></span></div>
+          <h3>No orders in this status</h3>
+          <p>Try a different filter, or place a new order from the catalog.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/main.js"></script>
+<script>
+  mountAppShell('orders', 'user');
+  qs('icPlus').outerHTML = icon('plus');
+  qs('icEmpty').outerHTML = icon('package');
+
+  function statusBadge(s){
+    const map = { Delivered:'success', Cancelled:'danger', Processing:'neutral', Confirmed:'info', Shipped:'info', 'Out for Delivery':'warning' };
+    return `<span class="badge badge-${map[s]||'neutral'}">${s}</span>`;
+  }
+
+  function paint(status){
+    const list = status==='all' ? ORDERS : ORDERS.filter(o=>o.status===status);
+    qs('emptyOrders').style.display = list.length ? 'none' : 'block';
+    qs('ordersBody').innerHTML = list.map(o => `
+      <tr>
+        <td class="cell-main mono">${o.id}</td>
+        <td>${fmtDate(o.date)}</td>
+        <td>${o.items.reduce((s,i)=>s+i.qty,0)} units (${o.items.length} products)</td>
+        <td class="cell-main">${fmtMoney(o.total)}</td>
+        <td>${statusBadge(o.status)}</td>
+        <td class="mono" style="color:var(--slate-500)">${o.tracking}</td>
+        <td>
+          <div class="table-actions">
+            <a href="order-tracking.html?id=${o.id}" class="icon-btn" data-tip="Track order">${icon('truck')}</a>
+            <button type="button" class="icon-btn" data-tip="Reorder" onclick="reorder('${o.id}')">${icon('refresh')}</button>
+            <button type="button" class="icon-btn" data-tip="Download invoice" onclick="showToast({type:'success',title:'Invoice downloading',message:'INV-${o.id.replace('ORD-','')}.pdf'})">${icon('download')}</button>
+          </div>
+        </td>
+      </tr>`).join('');
+  }
+
+  function reorder(id){
+    const o = ORDERS.find(x=>x.id===id);
+    o.items.forEach(it => { const ex = CART.find(c=>c.p===it.p); if(ex) ex.qty += it.qty; else CART.push({p:it.p, qty:it.qty}); });
+    updateCartBadges();
+    showToast({ type:'success', title:'Items added to cart', message:`${o.items.length} product(s) from ${o.id} added.` });
+  }
+
+  qs('statusTabs').addEventListener('click', e => {
+    const b = e.target.closest('.tab-btn'); if(!b) return;
+    document.querySelectorAll('#statusTabs .tab-btn').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active'); paint(b.dataset.status);
+  });
+
+  paint('all');
+</script>
+</body>
+</html>

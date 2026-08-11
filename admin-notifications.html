@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Notifications — VerityMed Admin</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <aside class="app-sidebar" id="appSidebar"></aside>
+  <div class="app-main">
+    <div class="app-topbar" id="appTopbar"></div>
+
+    <div class="app-content">
+      <div class="page-head">
+        <div><div class="breadcrumb">Admin Console</div><h1>Notifications</h1></div>
+        <button type="button" class="btn btn-outline" id="markAllBtn"><span id="icCheck"></span>Mark all as read</button>
+      </div>
+
+      <div class="card">
+        <div class="tabs" id="notifTabs" style="padding:0 20px">
+          <button type="button" class="tab-btn active" data-f="all">All</button>
+          <button type="button" class="tab-btn" data-f="unread">Unread</button>
+          <button type="button" class="tab-btn" data-f="verification">Verification</button>
+          <button type="button" class="tab-btn" data-f="order">Orders</button>
+          <button type="button" class="tab-btn" data-f="system">System</button>
+        </div>
+        <div id="notifFullList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/main.js"></script>
+<script>
+  mountAppShell('admin-notifications', 'admin');
+  qs('icCheck').outerHTML = icon('check');
+
+  function paint(filter){
+    let list = ADMIN_NOTIFICATIONS;
+    if(filter==='unread') list = list.filter(n=>!n.read);
+    else if(filter!=='all') list = list.filter(n=>n.type===filter);
+    qs('notifFullList').innerHTML = list.length ? list.map(n => `
+      <div class="notif-item ${n.read?'':'unread'}" style="padding:16px 20px;cursor:pointer" data-id="${n.id}">
+        <div class="notif-icon" style="${tintStyle(notifIconInfo(n.type).tint)}">${icon(notifIconInfo(n.type).icon)}</div>
+        <div class="notif-text"><p><strong>${n.title}</strong></p><p>${n.message}</p><div class="notif-time">${n.time}</div></div>
+        ${!n.read ? `<span style="width:8px;height:8px;border-radius:50%;background:var(--teal-600);margin-top:6px;flex-shrink:0"></span>` : ''}
+      </div>`).join('') : `<div class="empty-state"><div class="es-icon">${icon('bell')}</div><h3>You're all caught up</h3><p>Nothing to show in this filter right now.</p></div>`;
+  }
+  qs('notifFullList').addEventListener('click', e => { const row=e.target.closest('[data-id]'); if(!row) return; const n=ADMIN_NOTIFICATIONS.find(x=>x.id==row.dataset.id); if(n) n.read=true; paint(document.querySelector('#notifTabs .tab-btn.active').dataset.f); });
+  qs('notifTabs').addEventListener('click', e => { const b=e.target.closest('.tab-btn'); if(!b) return; document.querySelectorAll('#notifTabs .tab-btn').forEach(x=>x.classList.remove('active')); b.classList.add('active'); paint(b.dataset.f); });
+  qs('markAllBtn').addEventListener('click', () => { ADMIN_NOTIFICATIONS.forEach(n=>n.read=true); paint(document.querySelector('#notifTabs .tab-btn.active').dataset.f); showToast({type:'success', title:'All caught up', message:'Every notification has been marked as read.'}); });
+
+  paint('all');
+</script>
+</body>
+</html>

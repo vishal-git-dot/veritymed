@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analytics — VerityMed Admin</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <aside class="app-sidebar" id="appSidebar"></aside>
+  <div class="app-main">
+    <div class="app-topbar" id="appTopbar"></div>
+
+    <div class="app-content">
+      <div class="page-head">
+        <div><div class="breadcrumb">Admin Console</div><h1>Analytics</h1></div>
+        <select class="form-control" style="width:170px"><option>Last 12 months</option><option>Last 90 days</option><option>Last 30 days</option></select>
+      </div>
+
+      <div class="grid" style="grid-template-columns:2.2fr 1fr;gap:20px;margin-bottom:20px;align-items:stretch">
+        <div class="chart-card">
+          <div class="flex-between" style="margin-bottom:16px"><h3 style="font-size:1rem">Revenue trend</h3><span class="badge badge-success">+8.4% vs prior period</span></div>
+          <div id="revChart"></div>
+        </div>
+        <div class="flex-col gap-md">
+          <div class="stat-card" style="flex:1"><div class="stat-icon icon-tint-teal" id="icAov"></div><div class="stat-value">$116.60</div><div class="stat-label">Avg. Order Value</div><div class="stat-trend up" id="trAov"></div></div>
+          <div class="stat-card" style="flex:1"><div class="stat-icon icon-tint-green" id="icRepeat"></div><div class="stat-value">64%</div><div class="stat-label">Repeat Purchase Rate</div><div class="stat-trend up" id="trRepeat"></div></div>
+          <div class="stat-card" style="flex:1"><div class="stat-icon icon-tint-amber" id="icApproval"></div><div class="stat-value">87%</div><div class="stat-label">Verification Approval Rate</div><div class="stat-trend down" id="trApproval"></div></div>
+        </div>
+      </div>
+
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;align-items:stretch">
+        <div class="chart-card">
+          <h3 style="font-size:1rem;margin-bottom:16px">Category performance</h3>
+          <div id="catBarChart"></div>
+        </div>
+        <div class="chart-card">
+          <h3 style="font-size:1rem;margin-bottom:20px">Verification funnel</h3>
+          <div id="funnel"></div>
+        </div>
+      </div>
+
+      <div class="grid" style="grid-template-columns:1.3fr 1fr;gap:20px;align-items:stretch">
+        <div class="chart-card">
+          <h3 style="font-size:1rem;margin-bottom:16px">Verified user growth</h3>
+          <div id="growthChart"></div>
+        </div>
+        <div class="chart-card">
+          <h3 style="font-size:1rem;margin-bottom:16px">Orders by region</h3>
+          <div id="regionList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/main.js"></script>
+<script>
+  mountAppShell('admin-analytics', 'admin');
+  qs('icAov').innerHTML = icon('dollar-sign');
+  qs('icRepeat').innerHTML = icon('refresh');
+  qs('icApproval').innerHTML = icon('shield-check');
+  qs('trAov').innerHTML = icon('trending-up') + '+4.1% vs last period';
+  qs('trRepeat').innerHTML = icon('trending-up') + '+2.6 pts';
+  qs('trApproval').innerHTML = icon('trending-down') + '-1.3 pts';
+
+  renderLineChart('revChart', REVENUE_BY_MONTH, '#0E7C7B', 240);
+  renderBarChart('catBarChart', CATEGORY_DIST.map(c=>({label:c.name, value:c.value})));
+  renderLineChart('growthChart', [
+    {m:'Feb',v:1980},{m:'Mar',v:2080},{m:'Apr',v:2190},{m:'May',v:2280},{m:'Jun',v:2410},{m:'Jul',v:2540},{m:'Aug',v:2607}
+  ], '#3A6FE0', 220);
+
+  const funnelStages = [
+    { label:'Registered', value:100, count:3184 },
+    { label:'Documents submitted', value:91, count:2897 },
+    { label:'Verified', value:82, count:2607 },
+    { label:'Placed first order', value:58, count:1847 },
+  ];
+  qs('funnel').innerHTML = funnelStages.map((s,i) => `
+    <div style="margin-bottom:16px">
+      <div class="flex-between" style="margin-bottom:6px"><span style="font-size:.84rem;font-weight:600">${s.label}</span><span style="font-size:.8rem;color:var(--slate-500)">${s.count.toLocaleString()} · ${s.value}%</span></div>
+      <div style="height:14px;border-radius:999px;background:var(--slate-100);overflow:hidden">
+        <div style="height:100%;width:${s.value}%;border-radius:999px;background:linear-gradient(90deg,var(--teal-400),var(--teal-600));transition:width 1s ease"></div>
+      </div>
+    </div>`).join('');
+
+  const regions = [
+    { name:'California', orders:4218 }, { name:'Texas', orders:3106 }, { name:'New York', orders:2540 },
+    { name:'Illinois', orders:1890 }, { name:'Arizona', orders:1420 }, { name:'Georgia', orders:1180 },
+  ];
+  const maxR = Math.max(...regions.map(r=>r.orders));
+  qs('regionList').innerHTML = regions.map(r => `
+    <div style="margin-bottom:14px">
+      <div class="flex-between" style="margin-bottom:6px"><span style="font-size:.84rem;font-weight:600">${r.name}</span><span style="font-size:.8rem;color:var(--slate-500)">${r.orders.toLocaleString()} orders</span></div>
+      <div class="progress"><div class="progress-bar" style="width:${(r.orders/maxR*100).toFixed(0)}%"></div></div>
+    </div>`).join('');
+</script>
+</body>
+</html>

@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register Your Clinic — VerityMed</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body style="background:var(--slate-50)">
+
+<header id="siteHeader" class="site-header"></header>
+
+<main class="section-sm">
+  <div class="container-narrow">
+
+    <div class="text-center reveal in" style="margin-bottom:36px">
+      <span class="eyebrow">Clinic registration</span>
+      <h1 style="font-size:2rem;margin-top:14px">Get your clinic verified</h1>
+      <p style="margin-top:8px">Takes about 6 minutes. Our credentialing team typically reviews applications within 1–2 business days.</p>
+    </div>
+
+    <div class="stepper" id="stepper">
+      <div class="step active" data-step="1"><div class="step-circle">1</div><div class="step-label">Account</div></div>
+      <div class="step" data-step="2"><div class="step-circle">2</div><div class="step-label">Professional Details</div></div>
+      <div class="step" data-step="3"><div class="step-circle">3</div><div class="step-label">Documents</div></div>
+      <div class="step" data-step="4"><div class="step-circle">4</div><div class="step-label">Review &amp; Submit</div></div>
+    </div>
+
+    <div class="card card-pad">
+
+      <!-- STEP 1: ACCOUNT -->
+      <div class="step-panel" data-panel="1">
+        <h3>Your account</h3>
+        <p style="margin-top:4px;margin-bottom:22px">This is you — the licensed provider or clinic administrator registering the account.</p>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">First name<span class="req">*</span></label>
+            <input type="text" class="form-control" id="f_firstName" placeholder="Renee" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Last name<span class="req">*</span></label>
+            <input type="text" class="form-control" id="f_lastName" placeholder="Castellanos" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email address<span class="req">*</span></label>
+          <input type="email" class="form-control" id="f_email" placeholder="you@yourclinic.com" required>
+          <div class="form-hint">We'll send verification status updates to this address.</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone number<span class="req">*</span></label>
+          <input type="tel" class="form-control" id="f_phone" placeholder="(555) 123-4567" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Password<span class="req">*</span></label>
+            <input type="password" class="form-control" id="f_password" placeholder="Min. 8 characters" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Confirm password<span class="req">*</span></label>
+            <input type="password" class="form-control" id="f_password2" placeholder="Re-enter password" required>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: PROFESSIONAL DETAILS -->
+      <div class="step-panel" data-panel="2" style="display:none">
+        <h3>Professional &amp; clinic details</h3>
+        <p style="margin-top:4px;margin-bottom:22px">Used to match your license against state registries during review.</p>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Specialty<span class="req">*</span></label>
+            <select class="form-control" id="f_specialty"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Professional license number<span class="req">*</span></label>
+            <input type="text" class="form-control" id="f_license" placeholder="e.g. AZ-MD-29944" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Issuing state<span class="req">*</span></label>
+            <select class="form-control" id="f_licenseState"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">DEA registration number</label>
+            <input type="text" class="form-control" id="f_dea" placeholder="Optional — required for controlled substances">
+          </div>
+        </div>
+        <div class="hr-space"></div>
+        <div class="form-group">
+          <label class="form-label">Clinic / business name<span class="req">*</span></label>
+          <input type="text" class="form-control" id="f_clinicName" placeholder="Castellanos Family Practice" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Street address<span class="req">*</span></label>
+          <input type="text" class="form-control" id="f_address" placeholder="1420 Desert Vista Rd" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">City<span class="req">*</span></label>
+            <input type="text" class="form-control" id="f_city" placeholder="Phoenix" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">State<span class="req">*</span></label>
+            <select class="form-control" id="f_state"></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">ZIP code<span class="req">*</span></label>
+            <input type="text" class="form-control" id="f_zip" placeholder="85015" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Clinic phone<span class="req">*</span></label>
+            <input type="tel" class="form-control" id="f_clinicPhone" placeholder="(602) 555-0155" required>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: DOCUMENTS -->
+      <div class="step-panel" data-panel="3" style="display:none">
+        <h3>Upload verification documents</h3>
+        <p style="margin-top:4px;margin-bottom:22px">Accepted formats: PDF, JPG, PNG. Max 10MB per file. Nothing is uploaded anywhere in this demo.</p>
+
+        <div class="form-group">
+          <label class="form-label">Medical / professional license<span class="req">*</span></label>
+          <div class="dropzone" id="dz1">
+            <div class="dz-icon" id="dzIcon1"></div>
+            <strong>Click to upload or drag and drop</strong>
+            <p>PDF, JPG or PNG · up to 10MB</p>
+          </div>
+          <input type="file" id="dzInput1" hidden accept=".pdf,.jpg,.jpeg,.png">
+          <div id="dzList1"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Business / clinic registration<span class="req">*</span></label>
+          <div class="dropzone" id="dz2">
+            <div class="dz-icon" id="dzIcon2"></div>
+            <strong>Click to upload or drag and drop</strong>
+            <p>PDF, JPG or PNG · up to 10MB</p>
+          </div>
+          <input type="file" id="dzInput2" hidden accept=".pdf,.jpg,.jpeg,.png">
+          <div id="dzList2"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Government-issued photo ID<span class="req">*</span></label>
+          <div class="dropzone" id="dz3">
+            <div class="dz-icon" id="dzIcon3"></div>
+            <strong>Click to upload or drag and drop</strong>
+            <p>PDF, JPG or PNG · up to 10MB</p>
+          </div>
+          <input type="file" id="dzInput3" hidden accept=".pdf,.jpg,.jpeg,.png">
+          <div id="dzList3"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Malpractice insurance certificate <span class="badge badge-neutral">Optional</span></label>
+          <div class="dropzone" id="dz4">
+            <div class="dz-icon" id="dzIcon4"></div>
+            <strong>Click to upload or drag and drop</strong>
+            <p>PDF, JPG or PNG · up to 10MB</p>
+          </div>
+          <input type="file" id="dzInput4" hidden accept=".pdf,.jpg,.jpeg,.png">
+          <div id="dzList4"></div>
+        </div>
+      </div>
+
+      <!-- STEP 4: REVIEW -->
+      <div class="step-panel" data-panel="4" style="display:none">
+        <h3>Review &amp; submit</h3>
+        <p style="margin-top:4px;margin-bottom:22px">Confirm your details below. You can still edit anything before submitting.</p>
+        <div class="grid" style="grid-template-columns:1fr 1fr;gap:16px" id="reviewGrid"></div>
+        <div class="hr-space"></div>
+        <label class="check-row">
+          <input type="checkbox" id="f_terms" required>
+          <span>I confirm the information provided is accurate and I agree to the <a href="#" style="color:var(--teal-600);font-weight:600">Terms of Service</a> and <a href="#" style="color:var(--teal-600);font-weight:600">Verification Policy</a>.</span>
+        </label>
+      </div>
+
+      <div class="flex-between" style="margin-top:32px">
+        <button type="button" class="btn btn-outline" id="backBtn" style="visibility:hidden">Back</button>
+        <button type="button" class="btn btn-primary" id="nextBtn">Continue</button>
+      </div>
+    </div>
+
+    <p class="text-center" style="font-size:.85rem;margin-top:22px">Already verified? <a href="login.html" style="color:var(--teal-600);font-weight:700">Log in instead</a></p>
+  </div>
+</main>
+
+<footer id="siteFooter" class="site-footer"></footer>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/main.js"></script>
+<script>
+  renderPublicHeader('', false);
+  renderFooter();
+
+  qs('f_specialty').innerHTML = '<option value="">Select specialty</option>' + SPECIALTIES.map(s=>`<option>${s}</option>`).join('');
+  qs('f_licenseState').innerHTML = '<option value="">Select state</option>' + US_STATES.map(s=>`<option>${s}</option>`).join('');
+  qs('f_state').innerHTML = '<option value="">Select state</option>' + US_STATES.map(s=>`<option>${s}</option>`).join('');
+
+  [1,2,3,4].forEach(n => { qs('dzIcon'+n).innerHTML = icon('upload-cloud'); initDropzone('dz'+n,'dzInput'+n,'dzList'+n); });
+
+  let currentStep = 1;
+  const totalSteps = 4;
+  const requiredByStep = {
+    1: ['f_firstName','f_lastName','f_email','f_phone','f_password','f_password2'],
+    2: ['f_specialty','f_license','f_licenseState','f_clinicName','f_address','f_city','f_state','f_zip','f_clinicPhone'],
+    3: [],
+    4: []
+  };
+
+  function validateStep(n){
+    let valid = true;
+    (requiredByStep[n]||[]).forEach(id => {
+      const el = qs(id);
+      if(!el.value.trim()){ el.classList.add('invalid'); valid = false; }
+      else el.classList.remove('invalid');
+    });
+    if(n===1 && qs('f_password').value !== qs('f_password2').value){
+      qs('f_password2').classList.add('invalid'); valid = false;
+      showToast({type:'error', title:'Passwords do not match', message:'Please re-enter matching passwords.'});
+    }
+    if(n===3){
+      [1,2,3].forEach(i => { if(!qs('dzList'+i).children.length){ qs('dz'+i).style.borderColor = 'var(--red-600)'; valid = false; } else { qs('dz'+i).style.borderColor=''; } });
+      if(!valid) showToast({type:'error', title:'Missing documents', message:'Please upload all required documents to continue.'});
+    }
+    if(n===4 && !qs('f_terms').checked){ valid = false; showToast({type:'error', title:'Please accept the terms', message:'You must agree before submitting your application.'}); }
+    if(!valid && n!==3 && n!==4) showToast({type:'error', title:'A few fields are missing', message:'Please fill in all required fields to continue.'});
+    return valid;
+  }
+
+  function renderReview(){
+    const rows = [
+      ['Full name', `${qs('f_firstName').value} ${qs('f_lastName').value}`],
+      ['Email', qs('f_email').value],
+      ['Phone', qs('f_phone').value],
+      ['Specialty', qs('f_specialty').value],
+      ['License number', `${qs('f_license').value} (${qs('f_licenseState').value})`],
+      ['DEA registration', qs('f_dea').value || '—'],
+      ['Clinic name', qs('f_clinicName').value],
+      ['Clinic address', `${qs('f_address').value}, ${qs('f_city').value}, ${qs('f_state').value} ${qs('f_zip').value}`],
+      ['Clinic phone', qs('f_clinicPhone').value],
+      ['Documents uploaded', `${[1,2,3,4].reduce((s,i)=>s+qs('dzList'+i).children.length,0)} file(s)`],
+    ];
+    qs('reviewGrid').innerHTML = rows.map(r => `<div><div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--slate-500);font-weight:700;margin-bottom:4px">${r[0]}</div><div style="font-size:.9rem;color:var(--slate-800);font-weight:600">${r[1]}</div></div>`).join('');
+  }
+
+  function showStep(n){
+    document.querySelectorAll('.step-panel').forEach(p => p.style.display = (parseInt(p.dataset.panel)===n) ? 'block' : 'none');
+    document.querySelectorAll('.step').forEach(s => {
+      const sn = parseInt(s.dataset.step);
+      s.classList.toggle('active', sn===n);
+      s.classList.toggle('done', sn<n);
+    });
+    qs('backBtn').style.visibility = n===1 ? 'hidden' : 'visible';
+    qs('nextBtn').textContent = n===totalSteps ? 'Submit application' : 'Continue';
+    if(n===totalSteps) renderReview();
+    window.scrollTo({ top: qs('stepper').offsetTop - 100, behavior:'smooth' });
+  }
+
+  qs('nextBtn').addEventListener('click', () => {
+    if(!validateStep(currentStep)) return;
+    if(currentStep < totalSteps){ currentStep++; showStep(currentStep); return; }
+    const btn = qs('nextBtn');
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span> Submitting…`;
+    setTimeout(() => { window.location.href = 'pending-verification.html'; }, 900);
+  });
+  qs('backBtn').addEventListener('click', () => { if(currentStep>1){ currentStep--; showStep(currentStep); } });
+</script>
+</body>
+</html>

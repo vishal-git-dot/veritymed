@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Log In — VerityMed</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="auth-shell">
+
+  <div class="auth-visual hide-mobile">
+    <div style="position:relative;z-index:1">
+      <a href="index.html" class="brand" style="color:#fff">
+        <span class="brand-mark" id="visualBrandIcon"></span>
+        <span>VerityMed<small style="color:var(--slate-400)">Verified Supply Network</small></span>
+      </a>
+      <h2 style="color:#fff;margin-top:64px;max-width:420px">Verified access for licensed medical practices.</h2>
+      <p style="color:var(--slate-400);margin-top:14px;max-width:400px">Log in to reorder essentials, track shipments, and manage your clinic's account in one place.</p>
+    </div>
+
+    <div style="position:relative;z-index:1">
+      <div class="hp-card" style="margin-bottom:24px">
+        <div id="visualQuoteStars"></div>
+        <p style="color:#fff;font-size:.92rem;margin:12px 0">"Verification took less than two days and the ordering experience feels built for how a real clinic actually buys supplies."</p>
+        <div class="testi-person">
+          <div class="avatar avatar-sm">EM</div>
+          <div><strong style="color:#fff">Dr. Elena Marsh</strong><span style="color:var(--slate-400)">Family Medicine · Harbor Family Clinic</span></div>
+        </div>
+      </div>
+      <div class="auth-stat-row">
+        <div><div class="as-val">3,200+</div><div class="as-label">Verified clinics</div></div>
+        <div><div class="as-val">30k+</div><div class="as-label">Orders shipped</div></div>
+        <div><div class="as-val">4.8/5</div><div class="as-label">Provider rating</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="auth-form-side">
+    <div class="auth-box">
+      <a href="index.html" class="brand show-mobile" style="margin-bottom:24px">
+        <span class="brand-mark" id="mobileBrandIcon"></span>
+        <span>VerityMed</span>
+      </a>
+
+      <h2>Welcome back</h2>
+      <p style="margin-top:8px;margin-bottom:26px">Log in to your VerityMed provider account.</p>
+
+      <div class="tabs" id="roleTabs" style="margin-bottom:24px">
+        <button type="button" class="tab-btn active" data-role="user">Clinic / Provider</button>
+        <button type="button" class="tab-btn" data-role="admin">Administrator</button>
+      </div>
+
+      <div class="alert alert-info" style="margin-bottom:20px">
+        <span id="alertIcon"></span>
+        <div><strong>This is a demo</strong><p>Enter any email and password — no real account is needed to explore the prototype.</p></div>
+      </div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label class="form-label">Email address<span class="req">*</span></label>
+          <div class="input-icon-wrap">
+            <span id="mailIcon"></span>
+            <input type="email" class="form-control" id="loginEmail" placeholder="you@yourclinic.com" value="e.marsh@harborclinic-demo.com" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <div class="flex-between"><label class="form-label">Password<span class="req">*</span></label><a href="forgot-password.html" style="font-size:.8rem;font-weight:600;color:var(--teal-600)">Forgot password?</a></div>
+          <div class="input-icon-wrap">
+            <span id="lockIcon"></span>
+            <input type="password" class="form-control" id="loginPassword" placeholder="Enter your password" value="demopassword" required>
+            <button type="button" class="toggle-visibility" id="togglePwd"></button>
+          </div>
+        </div>
+        <label class="check-row" style="margin-bottom:22px">
+          <input type="checkbox" checked>
+          <span>Keep me signed in on this device</span>
+        </label>
+        <button type="submit" class="btn btn-primary btn-block btn-lg" id="loginSubmitBtn">Log in</button>
+      </form>
+
+      <div class="hr-space"></div>
+      <p class="text-center" style="font-size:.88rem">New to VerityMed? <a href="register.html" style="color:var(--teal-600);font-weight:700">Register your clinic</a></p>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/main.js"></script>
+<script>
+  qs('visualBrandIcon').innerHTML = icon('shield-check');
+  qs('mobileBrandIcon').innerHTML = icon('shield-check');
+  qs('alertIcon').outerHTML = icon('info');
+  qs('mailIcon').outerHTML = icon('mail');
+  qs('lockIcon').outerHTML = icon('lock');
+  qs('togglePwd').innerHTML = icon('eye');
+  qs('visualQuoteStars').innerHTML = starsHTML(5);
+
+  let loginRole = 'user';
+  qs('roleTabs').addEventListener('click', e => {
+    const b = e.target.closest('.tab-btn'); if(!b) return;
+    document.querySelectorAll('#roleTabs .tab-btn').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    loginRole = b.dataset.role;
+    qs('loginEmail').value = loginRole==='admin' ? 'admin@veritymed-demo.com' : 'e.marsh@harborclinic-demo.com';
+  });
+
+  let pwdVisible = false;
+  qs('togglePwd').addEventListener('click', () => {
+    pwdVisible = !pwdVisible;
+    qs('loginPassword').type = pwdVisible ? 'text' : 'password';
+    qs('togglePwd').innerHTML = icon(pwdVisible ? 'eye-off' : 'eye');
+  });
+
+  qs('loginForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const btn = qs('loginSubmitBtn');
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span> Signing in…`;
+    setTimeout(() => {
+      showToast({ type:'success', title:'Welcome back', message: loginRole==='admin' ? 'Redirecting to the admin console…' : 'Redirecting to your dashboard…' });
+      setTimeout(() => { window.location.href = loginRole==='admin' ? 'admin-dashboard.html' : 'dashboard.html'; }, 700);
+    }, 700);
+  });
+</script>
+</body>
+</html>

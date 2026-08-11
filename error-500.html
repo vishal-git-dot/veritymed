@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Something Went Wrong — VerityMed</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<header id="siteHeader" class="site-header"></header>
+<main class="error-shell">
+  <div>
+    <div class="error-code">500</div>
+    <div class="seal seal-lg seal-red" style="margin:-20px auto 24px" id="errSeal"></div>
+    <h1 style="font-size:1.7rem">Something went wrong on our end</h1>
+    <p style="max-width:420px;margin:12px auto 0">Our team has been notified automatically. Please try again in a moment — your cart and orders are unaffected.</p>
+    <div class="flex-center" style="gap:12px;margin-top:26px;flex-wrap:wrap">
+      <button type="button" class="btn btn-primary" onclick="location.reload()"><span id="icRefresh"></span>Try again</button>
+      <a href="index.html" class="btn btn-outline">Back to homepage</a>
+    </div>
+  </div>
+</main>
+<footer id="siteFooter" class="site-footer"></footer>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/main.js"></script>
+<script>
+  renderPublicHeader('', false);
+  renderFooter();
+  qs('errSeal').innerHTML = icon('alert-triangle');
+  qs('icRefresh').outerHTML = icon('refresh');
+</script>
+</body>
+</html>

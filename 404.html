@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Page Not Found — VerityMed</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<header id="siteHeader" class="site-header"></header>
+<main class="error-shell">
+  <div>
+    <div class="error-code">404</div>
+    <div class="seal seal-lg" style="margin:-20px auto 24px" id="errSeal"></div>
+    <h1 style="font-size:1.7rem">This page took a wrong turn in transit</h1>
+    <p style="max-width:420px;margin:12px auto 0">The page you're looking for doesn't exist, may have moved, or the link might be out of date.</p>
+    <div class="flex-center" style="gap:12px;margin-top:26px;flex-wrap:wrap">
+      <a href="index.html" class="btn btn-primary">Back to homepage</a>
+      <a href="products.html" class="btn btn-outline">Browse the catalog</a>
+    </div>
+  </div>
+</main>
+<footer id="siteFooter" class="site-footer"></footer>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/main.js"></script>
+<script>
+  renderPublicHeader('', false);
+  renderFooter();
+  qs('errSeal').innerHTML = icon('search');
+</script>
+</body>
+</html>

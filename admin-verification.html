@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Document Verification — VerityMed Admin</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <aside class="app-sidebar" id="appSidebar"></aside>
+  <div class="app-main">
+    <div class="app-topbar" id="appTopbar"></div>
+
+    <div class="app-content">
+      <div class="page-head">
+        <div><div class="breadcrumb">Admin Console</div><h1>Document Verification</h1></div>
+        <span class="badge badge-warning" style="padding:8px 14px" id="pendingCountBadge"></span>
+      </div>
+
+      <div class="grid" style="grid-template-columns:340px 1fr;gap:20px;align-items:start">
+        <div class="card" style="max-height:74vh;overflow-y:auto">
+          <div class="tabs" id="queueTabs" style="padding:0 14px;position:sticky;top:0;background:#fff;z-index:2">
+            <button type="button" class="tab-btn active" data-f="pending">Pending</button>
+            <button type="button" class="tab-btn" data-f="reviewed">Reviewed</button>
+          </div>
+          <div id="queueList"></div>
+        </div>
+
+        <div id="detailPanel"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- REJECT MODAL -->
+<div class="modal-overlay" id="rejectModal">
+  <div class="modal">
+    <div class="modal-head"><h3>Reject application</h3><button type="button" class="icon-btn" data-modal-close></button></div>
+    <div class="modal-body">
+      <p style="margin-bottom:14px">Provide a reason. This will be shared with the applicant so they can correct and resubmit.</p>
+      <div class="form-group">
+        <label class="form-label">Reason for rejection<span class="req">*</span></label>
+        <select class="form-control" id="rejectReasonSelect" style="margin-bottom:10px">
+          <option>Expired or unreadable license document</option>
+          <option>Business registration expired</option>
+          <option>Government ID does not match applicant name</option>
+          <option>Missing required document</option>
+          <option>Other (specify below)</option>
+        </select>
+        <textarea class="form-control" id="rejectReasonText" rows="3" placeholder="Add any additional detail for the applicant…"></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+      <button type="button" class="btn btn-danger" id="confirmRejectBtn">Reject application</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/main.js"></script>
+<script>
+  mountAppShell('admin-verification', 'admin');
+  document.querySelector('#rejectModal .icon-btn').innerHTML = icon('x');
+
+  let pendingQueue = VERIFICATION_QUEUE.map(v => ({...v, docs:v.docs.map(d=>({...d}))}));
+  let reviewedQueue = [];
+  let selectedId = pendingQueue[0]?.id || null;
+  let currentTab = 'pending';
+
+  function activeList(){ return currentTab==='pending' ? pendingQueue : reviewedQueue; }
+
+  function renderList(){
+    qs('pendingCountBadge').textContent = `${pendingQueue.length} pending review`;
+    const list = activeList();
+    qs('queueList').innerHTML = list.length ? list.map(v => `
+      <button type="button" class="w-full" data-id="${v.id}" style="display:flex;gap:12px;align-items:flex-start;text-align:left;padding:14px 18px;border-bottom:1px solid var(--slate-100);background:${v.id===selectedId?'var(--teal-50)':'transparent'}">
+        <div class="avatar avatar-sm">${v.user.split(' ').map(n=>n[0]).slice(-2).join('')}</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:.86rem;font-weight:700;color:var(--slate-900)">${v.user}</div>
+          <div style="font-size:.76rem;color:var(--slate-500)">${v.clinic}</div>
+          <div class="flex" style="gap:6px;margin-top:6px;align-items:center">
+            <span class="badge ${v.decision==='approved'?'badge-success':v.decision==='rejected'?'badge-danger':'badge-warning'}">${v.decision ? v.decision : v.docs.length+' documents'}</span>
+            <span style="font-size:.7rem;color:var(--slate-400)" class="mono">${fmtDate(v.submitted)}</span>
+          </div>
+        </div>
+      </button>`).join('') : `<div class="empty-state"><div class="es-icon">${icon('clipboard-check')}</div><h3 style="font-size:1rem">Nothing here</h3><p style="font-size:.82rem">No ${currentTab} applications right now.</p></div>`;
+    renderDetail();
+  }
+
+  function renderDetail(){
+    const v = activeList().find(x=>x.id===selectedId) || activeList()[0];
+    if(!v){ qs('detailPanel').innerHTML = `<div class="card card-pad text-center" style="padding:64px 24px"><div class="es-icon" style="margin:0 auto 16px">${icon('check-circle')}</div><h3>Queue is clear</h3><p>There are no applications waiting in this view.</p></div>`; return; }
+    selectedId = v.id;
+    const decided = !!v.decision;
+    qs('detailPanel').innerHTML = `
+      <div class="card card-pad">
+        <div class="flex-between" style="flex-wrap:wrap;gap:14px;margin-bottom:20px">
+          <div class="flex" style="gap:14px;align-items:center">
+            <div class="avatar avatar-lg">${v.user.split(' ').map(n=>n[0]).slice(-2).join('')}</div>
+            <div>
+              <h3>${v.user}</h3>
+              <p style="margin-top:2px">${v.specialty} · ${v.clinic}</p>
+            </div>
+          </div>
+          <span class="badge ${v.decision==='approved'?'badge-success':v.decision==='rejected'?'badge-danger':'badge-warning'}" style="padding:8px 14px">${v.decision ? v.decision.toUpperCase() : 'Pending review'}</span>
+        </div>
+
+        <div class="grid grid-3" style="margin-bottom:22px;gap:14px">
+          <div><div style="font-size:.72rem;color:var(--slate-500);font-weight:700;text-transform:uppercase">License number</div><div class="mono" style="font-size:.86rem;margin-top:3px">${v.license}</div></div>
+          <div><div style="font-size:.72rem;color:var(--slate-500);font-weight:700;text-transform:uppercase">Email</div><div style="font-size:.86rem;margin-top:3px">${v.email}</div></div>
+          <div><div style="font-size:.72rem;color:var(--slate-500);font-weight:700;text-transform:uppercase">Phone</div><div style="font-size:.86rem;margin-top:3px">${v.phone}</div></div>
+        </div>
+
+        <h4 style="font-size:.88rem;margin-bottom:12px">Submitted documents</h4>
+        <div class="flex-col gap-sm" style="margin-bottom:24px">
+          ${v.docs.map(d => `
+            <div class="flex-between" style="border:1px solid var(--slate-150);border-radius:12px;padding:12px 14px">
+              <div class="flex" style="align-items:center;gap:12px">
+                <div style="width:38px;height:38px;border-radius:9px;background:var(--teal-50);color:var(--teal-600);display:flex;align-items:center;justify-content:center">${icon('file-text')}</div>
+                <div><div style="font-size:.84rem;font-weight:600">${d.type}</div><div class="mono" style="font-size:.74rem;color:var(--slate-500)">${d.file}</div></div>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" onclick="previewDoc('${d.file}')">${icon('eye')} View</button>
+            </div>`).join('')}
+        </div>
+
+        ${decided ? `
+          <div class="alert alert-${v.decision==='approved'?'success':'danger'}">
+            <span>${icon(v.decision==='approved'?'check-circle':'x-circle')}</span>
+            <div><strong>Application ${v.decision}</strong><p>${v.decision==='rejected' ? ('Reason: '+v.reason) : 'The applicant now has full catalog access.'}</p></div>
+          </div>
+        ` : `
+          <div class="flex" style="gap:12px;flex-wrap:wrap">
+            <button type="button" class="btn btn-primary" id="approveBtn">${icon('check-circle')} Approve application</button>
+            <button type="button" class="btn btn-danger-outline" id="rejectBtn">${icon('x-circle')} Reject application</button>
+          </div>
+        `}
+      </div>`;
+
+    if(!decided){
+      qs('approveBtn').addEventListener('click', () => {
+        v.decision = 'approved';
+        moveToReviewed(v);
+        showToast({ type:'success', title:'Application approved', message:`${v.user} now has verified access.` });
+      });
+      qs('rejectBtn').addEventListener('click', () => openModal('rejectModal'));
+    }
+  }
+
+  function moveToReviewed(v){
+    pendingQueue = pendingQueue.filter(x=>x.id!==v.id);
+    reviewedQueue.unshift(v);
+    selectedId = pendingQueue[0]?.id || null;
+    renderList();
+  }
+
+  function previewDoc(name){
+    showToast({ type:'info', title:'Document preview', message:`${name} — preview is not available in this demo.` });
+  }
+
+  qs('confirmRejectBtn').addEventListener('click', () => {
+    const v = activeList().find(x=>x.id===selectedId);
+    const reason = qs('rejectReasonSelect').value + (qs('rejectReasonText').value.trim() ? ' — ' + qs('rejectReasonText').value.trim() : '');
+    v.decision = 'rejected'; v.reason = reason;
+    closeModal('rejectModal');
+    moveToReviewed(v);
+    showToast({ type:'warning', title:'Application rejected', message:`${v.user} has been notified with the reason provided.` });
+  });
+
+  qs('queueList').addEventListener('click', e => { const b=e.target.closest('[data-id]'); if(!b) return; selectedId=b.dataset.id; renderList(); });
+  qs('queueTabs').addEventListener('click', e => {
+    const b=e.target.closest('.tab-btn'); if(!b) return;
+    document.querySelectorAll('#queueTabs .tab-btn').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active'); currentTab = b.dataset.f;
+    selectedId = activeList()[0]?.id || null;
+    renderList();
+  });
+
+  renderList();
+</script>
+</body>
+</html>

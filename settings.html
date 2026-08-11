@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Settings — VerityMed</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <aside class="app-sidebar" id="appSidebar"></aside>
+  <div class="app-main">
+    <div class="app-topbar" id="appTopbar"></div>
+
+    <div class="app-content">
+      <div class="page-head"><div><div class="breadcrumb">Provider Portal</div><h1>Settings</h1></div></div>
+
+      <div class="flex-col gap-lg" style="max-width:760px">
+
+        <div class="card card-pad">
+          <h3 style="font-size:1rem;margin-bottom:4px">Notification preferences</h3>
+          <p style="margin-bottom:18px;font-size:.85rem">Choose what you'd like to be notified about.</p>
+          <div id="notifToggles"></div>
+        </div>
+
+        <div class="card card-pad">
+          <h3 style="font-size:1rem;margin-bottom:18px">Security</h3>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Current password</label><input type="password" class="form-control" placeholder="••••••••"></div>
+            <div class="form-group"><label class="form-label">New password</label><input type="password" class="form-control" placeholder="••••••••"></div>
+          </div>
+          <button type="button" class="btn btn-outline" id="updatePwdBtn" style="margin-bottom:22px">Update password</button>
+          <div class="hr-space"></div>
+          <div class="flex-between">
+            <div><strong style="font-size:.88rem">Two-factor authentication</strong><p style="font-size:.8rem;margin-top:2px">Require a verification code at login for extra security.</p></div>
+            <label class="toggle"><input type="checkbox" id="twoFaToggle"><span class="slider"></span></label>
+          </div>
+        </div>
+
+        <div class="card card-pad">
+          <div class="flex-between" style="margin-bottom:18px">
+            <h3 style="font-size:1rem">Team members</h3>
+            <button type="button" class="btn btn-outline btn-sm" id="inviteBtn"><span id="icPlus"></span>Invite member</button>
+          </div>
+          <div id="teamList"></div>
+        </div>
+
+        <div class="card card-pad">
+          <h3 style="font-size:1rem;margin-bottom:18px">Billing &amp; payment</h3>
+          <div class="flex-between" style="padding:14px 0;border-bottom:1px solid var(--slate-100)">
+            <div class="flex" style="align-items:center;gap:12px">
+              <span style="color:var(--teal-600)" id="icPO"></span>
+              <div><strong style="font-size:.88rem;display:block">Purchase Order / Net-30 Terms</strong><span style="font-size:.78rem;color:var(--slate-500)">Approved credit line for Harbor Family Clinic</span></div>
+            </div>
+            <span class="badge badge-success">Active</span>
+          </div>
+          <div class="flex-between" style="padding:14px 0">
+            <div class="flex" style="align-items:center;gap:12px">
+              <span style="color:var(--slate-500)" id="icCard"></span>
+              <div><strong style="font-size:.88rem;display:block">Visa ending in 4242</strong><span style="font-size:.78rem;color:var(--slate-500)">Backup payment method · Expires 09/28</span></div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm">Remove</button>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="addPaymentBtn"><span id="icPlus2"></span>Add payment method</button>
+        </div>
+
+        <div class="card card-pad" style="border-color:var(--red-100)">
+          <h3 style="font-size:1rem;margin-bottom:6px;color:var(--red-600)">Danger zone</h3>
+          <p style="font-size:.85rem;margin-bottom:16px">Deactivating your account will suspend catalog access for all users at Harbor Family Clinic. This can be reversed by contacting support.</p>
+          <button type="button" class="btn btn-danger-outline" id="deactivateBtn">Deactivate account</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/main.js"></script>
+<script>
+  mountAppShell('settings', 'user');
+  qs('icPlus').outerHTML = icon('plus');
+  qs('icPlus2').outerHTML = icon('plus');
+  qs('icPO').outerHTML = icon('clipboard-check');
+  qs('icCard').outerHTML = icon('credit-card');
+
+  const notifPrefs = [
+    { label:'Order status updates', desc:'Processing, shipped, and delivery confirmations.', checked:true },
+    { label:'Verification status changes', desc:'Approvals, rejections, and document requests.', checked:true },
+    { label:'Pricing tier & promotions', desc:'Volume discount unlocks and catalog updates.', checked:true },
+    { label:'SMS text alerts', desc:'Time-sensitive delivery alerts sent by text.', checked:false },
+  ];
+  qs('notifToggles').innerHTML = notifPrefs.map((p,i) => `
+    <div class="flex-between" style="padding:12px 0;${i<notifPrefs.length-1?'border-bottom:1px solid var(--slate-100)':''}">
+      <div><strong style="font-size:.88rem">${p.label}</strong><p style="font-size:.8rem;margin-top:2px">${p.desc}</p></div>
+      <label class="toggle"><input type="checkbox" ${p.checked?'checked':''}><span class="slider"></span></label>
+    </div>`).join('');
+
+  const team = [
+    { name:'Dr. Elena Marsh', email:'e.marsh@harborclinic-demo.com', role:'Owner' },
+    { name:'Jamie Sutton', email:'j.sutton@harborclinic-demo.com', role:'Office Manager' },
+    { name:'Priya Chandra', email:'p.chandra@harborclinic-demo.com', role:'Purchaser' },
+  ];
+  qs('teamList').innerHTML = team.map(m => `
+    <div class="flex-between" style="padding:11px 0;border-bottom:1px solid var(--slate-100)">
+      <div class="flex" style="align-items:center;gap:12px"><div class="avatar avatar-sm">${m.name.split(' ').map(n=>n[0]).join('')}</div><div><div style="font-size:.86rem;font-weight:600">${m.name}</div><div style="font-size:.76rem;color:var(--slate-500)">${m.email}</div></div></div>
+      <span class="badge badge-neutral">${m.role}</span>
+    </div>`).join('');
+
+  document.querySelectorAll('.toggle input').forEach(t => t.addEventListener('change', () => showToast({type:'success', title:'Preference updated', message:'Your settings have been saved.'})));
+  qs('updatePwdBtn').addEventListener('click', () => showToast({type:'success', title:'Password updated', message:'Your password has been changed.'}));
+  qs('inviteBtn').addEventListener('click', () => showToast({type:'info', title:'Invite sent', message:'A team invitation email has been sent (demo only).'}));
+  qs('addPaymentBtn').addEventListener('click', () => showToast({type:'info', title:'Demo prototype', message:'Adding payment methods is not wired up in this mockup.'}));
+  qs('deactivateBtn').addEventListener('click', () => {
+    confirmAction({ title:'Deactivate your account?', message:'This will suspend ordering access for everyone at Harbor Family Clinic. You can reactivate by contacting support.', confirmLabel:'Deactivate', danger:true,
+      onConfirm: () => showToast({type:'warning', title:'Account deactivation requested', message:'This is a demo — no account was actually changed.'}) });
+  });
+</script>
+</body>
+</html>
